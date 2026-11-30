@@ -170,4 +170,16 @@ public class Bank {
         account.freezeAccount();
         return true;
     }
+
+    public boolean unfreezeAccount(String accountNumber) {
+        if (!adminLoggedIn) {
+            return false;
+        }
+        BankAccount account = accounts.get(accountNumber);
+        if (account == null || !account.isFrozen()) {
+            return false;
+        }
+        account.unfreezeAccount();
+        return true;
+    }
 }

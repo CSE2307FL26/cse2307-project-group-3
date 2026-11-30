@@ -1,4 +1,3 @@
-
 package test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -459,5 +458,93 @@ public class BankTest {
 
         assertFalse(bank.freezeAccount("1001"));
         assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testAdminCanUnfreezeCustomerAccount() {
+        Bank bank = new Bank();
+        BankAccount account = new BankAccount();
+
+        bank.registerExistingAccount("1001", account);
+        bank.authenticateAdminLogin("admin123");
+
+        assertTrue(bank.freezeAccount("1001"));
+        assertTrue(account.isFrozen());
+
+        assertTrue(bank.unfreezeAccount("1001"));
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testUnfrozenAccountsCanTransferOut() {
+        Bank bank = new Bank();
+
+        Customer john = new Customer(
+                "John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer(
+                "Jane Doe", "janedoe1002", "password456");
+
+        String johnAccount = bank.createAdditionalAccount(john);
+        String janeAccount = bank.createAdditionalAccount(jane);
+
+        BankAccount sender =
+                bank.getAccountForCustomer(john, johnAccount);
+        BankAccount receiver =
+                bank.getAccountForCustomer(jane, janeAccount);
+
+        sender.deposit(100);
+
+        bank.authenticateAdminLogin("admin123");
+
+        assertTrue(bank.freezeAccount(johnAccount));
+
+        assertFalse(bank.transferMoney(
+                john, johnAccount, janeAccount, 40));
+
+        assertTrue(bank.unfreezeAccount(johnAccount));
+
+        assertTrue(bank.transferMoney(
+                john, johnAccount, janeAccount, 40));
+
+        assertEquals(60, sender.getBalance(), 0.01);
+        assertEquals(40, receiver.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testUnfrozenAccountsCanWithdraw() {
+        Bank bank = new Bank();
+        BankAccount account = new BankAccount();
+
+        bank.registerExistingAccount("1001", account);
+        account.deposit(100);
+
+        bank.authenticateAdminLogin("admin123");
+
+        assertTrue(bank.freezeAccount("1001"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> account.withdraw(30));
+
+        assertTrue(bank.unfreezeAccount("1001"));
+
+        account.withdraw(30);
+
+        assertEquals(70, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testNonAdminCannotUnfreezeAccount() {
+        Bank bank = new Bank();
+        BankAccount account = new BankAccount();
+
+        bank.registerExistingAccount("1001", account);
+
+        bank.authenticateAdminLogin("admin123");
+        assertTrue(bank.freezeAccount("1001"));
+
+        bank.logoutAdmin();
+
+        assertFalse(bank.unfreezeAccount("1001"));
+        assertTrue(account.isFrozen());
     }
 }

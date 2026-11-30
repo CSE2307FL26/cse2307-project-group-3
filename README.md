@@ -30,13 +30,13 @@
 7. A bank administrator should be able to freeze an existing customer account, preventing withdrawals and transfers.
 8. A bank administrator should be able to unfreeze a frozen customer account, allowing normal account activity again.
 
-**Default customer login: 
+Default customer login: 
 - username: jdoe1001
 - password: password123
   
 Default admin login:
 - No username needed
-- password: admin123**
+- password: admin123
    
 ## What user stories do you intend to complete next iteration?
 1. A bank customer should be able to create a joint account with another existing bank customer.

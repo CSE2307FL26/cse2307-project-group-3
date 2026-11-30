@@ -447,6 +447,7 @@ public class MainMenu {
             }
         }
     }
+
     private void adminFreezeAccount() {
         System.out.print("Enter the account number to freeze: ");
         String accountNumber = keyboardInput.next();
@@ -460,17 +461,31 @@ public class MainMenu {
         }
     }
 
+    private void adminUnfreezeAccount() {
+        System.out.print("Enter the account number to unfreeze: ");
+        String accountNumber = keyboardInput.next();
+
+        boolean isUnfrozen = bank.unfreezeAccount(accountNumber);
+
+        if (isUnfrozen) {
+            System.out.println("Account " + accountNumber + " has been unfrozen.");
+        } else {
+            System.out.println("Failed to unfreeze account. Check the account number or admin login.");
+        }
+    }
+
     private void adminOptions() {
         System.out.println("Admin login successful.");
         String selection = "";
 
-        while (!selection.equals("6")) {
+        while (!selection.equals("7")) {
             System.out.println("1. Deposit interest to an account");
             System.out.println("2. Collect fees from an account");
             System.out.println("3. Add new customer");
             System.out.println("4. View all customers and accounts");
             System.out.println("5. Freeze customer account");
-            System.out.println("6. Return to customer menu");
+            System.out.println("6. Unfreeze customer account");
+            System.out.println("7. Return to customer menu");
             System.out.print("Please make a selection: ");
 
             selection = keyboardInput.next();
@@ -492,6 +507,9 @@ public class MainMenu {
                     adminFreezeAccount();
                     break;
                 case "6":
+                    adminUnfreezeAccount();
+                    break;
+                case "7":
                     bank.logoutAdmin();
                     System.out.println("Returning to welcome menu...");
                     break;

@@ -458,4 +458,76 @@ public class BankTest {
 
         assertEquals(110, johnBankAccount.getBalance(), 0.01);
     }
+
+
+
+
+
+
+
+
+    @Test
+    public void testAdminCanUnfreezeCustomerAccount() {
+        Bank bank = new Bank();
+        bank.authenticateAdminLogin("admin123");
+
+        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
+
+        String johnAccount = bank.createAdditionalAccount(john);
+
+        bank.authenticateCustomer("jdoe1001", "password123");
+
+        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
+        bank.freezeAccount(johnAccount);
+        bank.unfreezeAccount(johnAccount);
+        assertFalse(johnBankAccount.isFrozen());
+    }
+
+    @Test
+    public void testUnfrozenAccountsCanTransferOut() {
+        Bank bank = new Bank();
+        bank.authenticateAdminLogin("admin123");
+
+        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
+        Customer jane = bank.addCustomer("Jane Doe", "janedoe1002", "password456");
+
+        String johnAccount = bank.createAdditionalAccount(john);
+        String janeAccount = bank.createAdditionalAccount(jane);
+
+        bank.authenticateCustomer("jdoe1001", "password123");
+
+        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
+        johnBankAccount.deposit(100);
+
+        bank.freezeAccount(johnAccount);
+        bank.unfreezeAccount(johnAccount);
+
+        bank.transferMoney(john, johnAccount, janeAccount, 40);
+
+        assertEquals(60, johnBankAccount.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testUnfrozenAccountsCanWithdraw() {
+        Bank bank = new Bank();
+        bank.authenticateAdminLogin("admin123");
+
+        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
+
+        String johnAccount = bank.createAdditionalAccount(john);
+
+        bank.authenticateCustomer("jdoe1001", "password123");
+
+        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
+        johnBankAccount.deposit(100);
+
+        bank.freezeAccount(johnAccount);
+        bank.unfreezeAccount(johnAccount);
+
+        bank.collectFees(johnAccount, 10);
+
+        
+
+        assertEquals(90, johnBankAccount.getBalance(), 0.01);
+    }
 }

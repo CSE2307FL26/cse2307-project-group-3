@@ -88,7 +88,6 @@ public class MainMenu {
                 if (accountNumber.equals(activeAccountNumber)) {
                     accountStatus += " (Selected)";
                 }
-
                 if (account != null && account.isFrozen()) {
                     accountStatus += " (Frozen)";
                 }
@@ -373,6 +372,7 @@ public class MainMenu {
                 return;
             }
         }
+
         boolean transferred = bank.transferMoney(
                 customer, activeAccountNumber, receiverAccountNumber, transferAmount);
 

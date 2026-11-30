@@ -61,11 +61,11 @@ public class BankAccount {
         return frozen;
     }
 
-    public void freezeAccount() {
+    void freezeAccount() {
         this.frozen = true;
     }
 
-    public void unfreezeAccount() {
+    void unfreezeAccount() {
         this.frozen = false;
     }
 }

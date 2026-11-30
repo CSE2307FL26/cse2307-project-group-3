@@ -164,7 +164,7 @@ public class Bank {
             return false;
         }
         BankAccount account = accounts.get(accountNumber);
-        if (account == null) {
+        if (account == null || account.isFrozen()) {
             return false;
         }
         account.freezeAccount();
@@ -176,7 +176,7 @@ public class Bank {
             return false;
         }
         BankAccount account = accounts.get(accountNumber);
-        if (account == null) {
+        if (account == null || !account.isFrozen()) {
             return false;
         }
         account.unfreezeAccount();

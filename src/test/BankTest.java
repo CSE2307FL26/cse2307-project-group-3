@@ -350,112 +350,114 @@ public class BankTest {
     @Test
     public void testAdminCanFreezeCustomerAccount() {
         Bank bank = new Bank();
+        BankAccount account = new BankAccount();
+
+        bank.registerExistingAccount("1001", account);
         bank.authenticateAdminLogin("admin123");
 
-        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
-
-        String johnAccount = bank.createAdditionalAccount(john);
-
-        bank.authenticateCustomer("jdoe1001", "password123");
-
-        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
-        bank.freezeAccount(johnAccount);
-        assertTrue(johnBankAccount.isFrozen());
+        assertTrue(bank.freezeAccount("1001"));
+        assertTrue(account.isFrozen());
     }
 
     @Test
     public void testFrozenAccountsCantTransferOut() {
         Bank bank = new Bank();
-        bank.authenticateAdminLogin("admin123");
 
-        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
-        Customer jane = bank.addCustomer("Jane Doe", "janedoe1002", "password456");
+        Customer john = new Customer(
+                "John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer(
+                "Jane Doe", "janedoe1002", "password456");
 
         String johnAccount = bank.createAdditionalAccount(john);
         String janeAccount = bank.createAdditionalAccount(jane);
 
-        bank.authenticateCustomer("jdoe1001", "password123");
+        BankAccount sender =
+                bank.getAccountForCustomer(john, johnAccount);
+        BankAccount receiver =
+                bank.getAccountForCustomer(jane, janeAccount);
 
-        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
-        johnBankAccount.deposit(100);
+        sender.deposit(100);
 
+        bank.authenticateAdminLogin("admin123");
         bank.freezeAccount(johnAccount);
 
-        bank.transferMoney(john, johnAccount, janeAccount, 40);
+        assertFalse(bank.transferMoney(
+                john, johnAccount, janeAccount, 40));
 
-        assertEquals(100, johnBankAccount.getBalance(), 0.01);
+        assertEquals(100, sender.getBalance(), 0.01);
+        assertEquals(0, receiver.getBalance(), 0.01);
     }
 
     @Test
     public void testFrozenAccountsCanTransferIn() {
         Bank bank = new Bank();
-        bank.authenticateAdminLogin("admin123");
 
-        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
-        Customer jane = bank.addCustomer("Jane Doe", "janedoe1002", "password456");
+        Customer john = new Customer(
+                "John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer(
+                "Jane Doe", "janedoe1002", "password456");
 
         String johnAccount = bank.createAdditionalAccount(john);
         String janeAccount = bank.createAdditionalAccount(jane);
 
-        bank.authenticateCustomer("jdoe1001", "password123");
+        BankAccount sender =
+                bank.getAccountForCustomer(john, johnAccount);
+        BankAccount receiver =
+                bank.getAccountForCustomer(jane, janeAccount);
 
-        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
-        BankAccount janeBankAccount = bank.getAccountForCustomer(jane, janeAccount);
-        janeBankAccount.deposit(100);
-        johnBankAccount.deposit(100);
+        sender.deposit(100);
 
-        bank.freezeAccount(johnAccount);
+        bank.authenticateAdminLogin("admin123");
+        bank.freezeAccount(janeAccount);
 
-        bank.transferMoney(jane, janeAccount, johnAccount, 40);
-        
-        assertEquals(140, johnBankAccount.getBalance(), 0.01);
+        assertTrue(bank.transferMoney(
+                john, johnAccount, janeAccount, 40));
+
+        assertEquals(60, sender.getBalance(), 0.01);
+        assertEquals(40, receiver.getBalance(), 0.01);
     }
 
     @Test
     public void testFrozenAccountsCantWithdraw() {
         Bank bank = new Bank();
+        BankAccount account = new BankAccount();
+
+        bank.registerExistingAccount("1001", account);
+        account.deposit(100);
+
         bank.authenticateAdminLogin("admin123");
+        bank.freezeAccount("1001");
 
-        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
+        assertThrows(IllegalArgumentException.class,
+                () -> account.withdraw(40));
 
-        String johnAccount = bank.createAdditionalAccount(john);
-
-        bank.authenticateCustomer("jdoe1001", "password123");
-
-        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
-        johnBankAccount.deposit(100);
-
-        bank.freezeAccount(johnAccount);
-
-
-        assertFalse(bank.collectFees(johnAccount, 10));
-
-        
-
-        assertEquals(100, johnBankAccount.getBalance(), 0.01);
+        assertEquals(100, account.getBalance(), 0.01);
     }
 
     @Test
     public void testFrozenAccountsCanDeposit() {
         Bank bank = new Bank();
+        BankAccount account = new BankAccount();
+
+        bank.registerExistingAccount("1001", account);
+
         bank.authenticateAdminLogin("admin123");
+        bank.freezeAccount("1001");
 
-        Customer john = bank.addCustomer("John Doe", "jdoe1001", "password123");
+        account.deposit(100);
 
-        String johnAccount = bank.createAdditionalAccount(john);
+        assertEquals(100, account.getBalance(), 0.01);
+        assertTrue(account.isFrozen());
+    }
 
-        bank.authenticateCustomer("jdoe1001", "password123");
+    @Test
+    public void testNonAdminCannotFreezeAccount() {
+        Bank bank = new Bank();
+        BankAccount account = new BankAccount();
 
-        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
-        johnBankAccount.deposit(100);
+        bank.registerExistingAccount("1001", account);
 
-        bank.freezeAccount(johnAccount);
-
-
-        assertTrue(bank.depositInterest(johnAccount, 10));
-
-        
-
-        assertEquals(110, johnBankAccount.getBalance(), 0.01);
+        assertFalse(bank.freezeAccount("1001"));
+        assertFalse(account.isFrozen());
     }
 }

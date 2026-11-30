@@ -2,8 +2,7 @@ package test;
 
 import main.BankAccount;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
@@ -54,6 +53,7 @@ public class BankAccountTest {
             testAccount.withdraw(-50);
             fail();
         } catch (IllegalArgumentException e) {
+            // do nothing, test passes
         }
     }
     
@@ -114,5 +114,12 @@ public class BankAccountTest {
         account.setThreshold(50.00);
         account.deposit(30.00);
         assertEquals(true, account.checkIfBelowThreshold());
+    }
+
+    @Test
+    public void testNewAccountIsNotFrozen() {
+        BankAccount account = new BankAccount();
+
+        assertFalse(account.isFrozen());
     }
 }

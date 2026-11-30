@@ -80,11 +80,20 @@ public class MainMenu {
             System.out.println("No accounts found.");
         } else {
             for (String accountNumber : accountNumbers) {
+                BankAccount account =
+                        bank.getAccountForCustomer(customer, accountNumber);
+
+                String accountStatus = "";
+
                 if (accountNumber.equals(activeAccountNumber)) {
-                    System.out.println("\tAccount " + accountNumber + " (Active)");
-                } else {
-                    System.out.println("\tAccount " + accountNumber);
+                    accountStatus += " (Selected)";
                 }
+
+                if (account != null && account.isFrozen()) {
+                    accountStatus += " (Frozen)";
+                }
+
+                System.out.println("\tAccount " + accountNumber + accountStatus);
             }
         }
 
@@ -231,20 +240,28 @@ public class MainMenu {
         if (account == null) {
             return;
         }
+        if (account.isFrozen()) {
+            System.out.println("Withdrawal unavailable. This account is frozen.");
+            return;
+        }
         System.out.print("How much would you like to withdraw: ");
         double withdrawalAmount = keyboardInput.nextDouble();
-        
+
         if (withdrawalAmount > 0
-            && withdrawalAmount <= account.getBalance()
-            && account.getThreshold() > 0
-            && account.getBalance() - withdrawalAmount < account.getThreshold()) {
-            System.out.println("This withdrawal would bring your balance below the set threshold of $" + account.getThreshold() + ". Would you like to proceed? (Y/N):");
+                && withdrawalAmount <= account.getBalance()
+                && account.getThreshold() > 0
+                && account.getBalance() - withdrawalAmount < account.getThreshold()) {
+
+            System.out.println("This withdrawal would bring your balance below "
+                    + "the set threshold of $" + account.getThreshold()
+                    + ". Would you like to proceed? (Y/N):");
+
             String response = keyboardInput.next();
+
             if (!response.equalsIgnoreCase("Y")) {
                 System.out.println("Withdrawal cancelled.");
                 return;
-            }
-            else {
+            } else {
                 System.out.println("Proceeding with withdrawal...");
             }
         }
@@ -328,6 +345,10 @@ public class MainMenu {
         if (senderAccount == null) {
             return;
         }
+        if (senderAccount.isFrozen()) {
+            System.out.println("Transfer unavailable. This account is frozen.");
+            return;
+        }
         System.out.print("Enter the recipient's account number: ");
         String receiverAccountNumber = keyboardInput.next();
 
@@ -354,6 +375,7 @@ public class MainMenu {
                 return;
             }
         }
+
         boolean transferred = bank.transferMoney(
                 customer, activeAccountNumber, receiverAccountNumber, transferAmount);
 
@@ -421,6 +443,7 @@ public class MainMenu {
 
     private void adminViewCustomers() {
         List<Customer> customers = bank.getCustomers();
+
         if (customers == null) {
             System.out.println("Administrator login required.");
             return;
@@ -439,14 +462,21 @@ public class MainMenu {
 
             if (accountNumbers.isEmpty()) {
                 System.out.println("No accounts found.");
-            }
-            else {
+            } else {
                 for (String accountNumber : accountNumbers) {
-                    System.out.println("\tAccount " + accountNumber);
+                    BankAccount account =
+                            bank.getAccountForCustomer(registeredCustomer, accountNumber);
+
+                    if (account != null && account.isFrozen()) {
+                        System.out.println("\tAccount " + accountNumber + " (Frozen)");
+                    } else {
+                        System.out.println("\tAccount " + accountNumber);
+                    }
                 }
             }
         }
     }
+
     private void adminFreezeAccount() {
         System.out.print("Enter the account number to freeze: ");
         String accountNumber = keyboardInput.next();
@@ -456,7 +486,8 @@ public class MainMenu {
         if (isFrozen) {
             System.out.println("Account " + accountNumber + " has been frozen.");
         } else {
-            System.out.println("Failed to freeze account. Check the account number or admin login.");
+            System.out.println("Failed to freeze account. "
+                    + "The account may not exist or may already be frozen.");
         }
     }
 
@@ -470,7 +501,7 @@ public class MainMenu {
             System.out.println("3. Add new customer");
             System.out.println("4. View all customers and accounts");
             System.out.println("5. Freeze customer account");
-            System.out.println("6. Return to customer menu");
+            System.out.println("6. Return to welcome menu");
             System.out.print("Please make a selection: ");
 
             selection = keyboardInput.next();

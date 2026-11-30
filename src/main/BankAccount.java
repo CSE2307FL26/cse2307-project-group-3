@@ -61,7 +61,7 @@ public class BankAccount {
         return frozen;
     }
 
-    public void freezeAccount() {
+    void freezeAccount() {
         this.frozen = true;
     }
 }

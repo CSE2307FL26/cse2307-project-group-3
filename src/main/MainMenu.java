@@ -447,17 +447,30 @@ public class MainMenu {
             }
         }
     }
+    private void adminFreezeAccount() {
+        System.out.print("Enter the account number to freeze: ");
+        String accountNumber = keyboardInput.next();
+
+        boolean isFrozen = bank.freezeAccount(accountNumber);
+
+        if (isFrozen) {
+            System.out.println("Account " + accountNumber + " has been frozen.");
+        } else {
+            System.out.println("Failed to freeze account. Check the account number or admin login.");
+        }
+    }
 
     private void adminOptions() {
         System.out.println("Admin login successful.");
         String selection = "";
 
-        while (!selection.equals("5")) {
+        while (!selection.equals("6")) {
             System.out.println("1. Deposit interest to an account");
             System.out.println("2. Collect fees from an account");
             System.out.println("3. Add new customer");
             System.out.println("4. View all customers and accounts");
-            System.out.println("5. Return to customer menu");
+            System.out.println("5. Freeze customer account");
+            System.out.println("6. Return to customer menu");
             System.out.print("Please make a selection: ");
 
             selection = keyboardInput.next();
@@ -476,6 +489,9 @@ public class MainMenu {
                     adminViewCustomers();
                     break;
                 case "5":
+                    adminFreezeAccount();
+                    break;
+                case "6":
                     bank.logoutAdmin();
                     System.out.println("Returning to welcome menu...");
                     break;

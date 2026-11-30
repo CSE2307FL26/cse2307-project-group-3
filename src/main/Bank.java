@@ -53,7 +53,8 @@ public class Bank {
         if (sender == null || receiver == null
                 || amount <= 0 || !Double.isFinite(amount)
                 || senderAccount.equals(receiverAccount)
-                || sender.getBalance() < amount) {
+                || sender.getBalance() < amount
+                || sender.isFrozen()) {
             return false;
         }
         sender.withdraw(amount);
@@ -91,7 +92,7 @@ public class Bank {
         }
         BankAccount account = accounts.get(accountNumber);
 
-        if (account == null || feeAmount > account.getBalance()) {
+        if (account == null || feeAmount > account.getBalance() || account.isFrozen()) {
             return false;
         }
         account.withdraw(feeAmount);
@@ -156,6 +157,18 @@ public class Bank {
             }
         }
         return false;
+    }
+
+    public boolean freezeAccount(String accountNumber) {
+        if (!adminLoggedIn) {
+            return false;
+        }
+        BankAccount account = accounts.get(accountNumber);
+        if (account == null) {
+            return false;
+        }
+        account.freezeAccount();
+        return true;
     }
 }
 

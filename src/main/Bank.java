@@ -77,7 +77,6 @@ public class Bank {
         customer.addAccountNumber(accountNumber);
 
         nextAccountNumber++;
-
         return accountNumber;
     }
 
@@ -151,12 +150,16 @@ public class Bank {
     }
 
     public boolean usernameExists(String username) {
+        return findCustomerByUsername(username) != null;
+    }
+    
+    private Customer findCustomerByUsername(String username) {
         for (Customer customer : customers) {
             if (customer.getUsername().equals(username)) {
-                return true;
+                return customer;
             }
         }
-        return false;
+        return null;
     }
 
     public boolean freezeAccount(String accountNumber) {
@@ -181,5 +184,34 @@ public class Bank {
         }
         account.unfreezeAccount();
         return true;
+    }
+
+    public String createJointAccount(Customer customer, String otherUsername) {
+        Customer otherCustomer = findCustomerByUsername(otherUsername);
+
+        if (!customers.contains(customer)
+                || otherCustomer == null
+                || customer == otherCustomer) {
+            return null;
+        }
+
+        String accountNumber = createAdditionalAccount(customer);
+        otherCustomer.addAccountNumber(accountNumber);
+
+        return accountNumber;
+    }
+
+    public boolean isJointAccount(String accountNumber) {
+        if (!accounts.containsKey(accountNumber)) {
+            return false;
+        }
+        int numberOfOwners = 0;
+
+        for (Customer customer : customers) {
+            if (customer.ownsAccount(accountNumber)) {
+                numberOfOwners++;
+            }
+        }
+        return numberOfOwners > 1;
     }
 }

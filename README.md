@@ -40,6 +40,7 @@ Default admin login:
    
 ## What user stories do you intend to complete next iteration?
 1. A bank customer should be able to create a joint account with another existing bank customer.
+2. A bank customer should be able to link the joint account or another owned account to automatically cover insufficient funds when making a withdrawal or transfer.
 3. A bank customer should be able to change their login password by verifying their current password.
 4. A bank customer should be able to filter their transaction history by transaction type (deposit, withdrawal, transfer, interest, or fee).
 5. A bank customer should be able to request money from another existing bank customer, who can accept or decline the request.

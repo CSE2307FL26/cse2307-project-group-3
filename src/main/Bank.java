@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.ArrayList; 
 
 public class Bank {
-
+    
     private HashMap<String, BankAccount> accounts;
     private int nextAccountNumber;
     private static final String ADMIN_PASSWORD = "admin123";
@@ -26,8 +26,7 @@ public class Bank {
         customers.add(customer);
     }
 
-    public BankAccount getAccountForCustomer(
-            Customer customer, String accountNumber) {
+    public BankAccount getAccountForCustomer(Customer customer, String accountNumber) {
         if (!customer.ownsAccount(accountNumber)) {
             return null;
         }
@@ -44,22 +43,16 @@ public class Bank {
         return true;
     }
 
-    public boolean transferMoney(Customer customer, String senderAccount,
-        String receiverAccount, double amount) {
-
-        BankAccount sender = getAccountForCustomer(customer, senderAccount);
+    public boolean transferMoney(Customer customer, String senderAccount, String receiverAccount, double amount) {
         BankAccount receiver = accounts.get(receiverAccount);
 
-        if (sender == null || receiver == null
-                || amount <= 0 || !Double.isFinite(amount)
-                || senderAccount.equals(receiverAccount)
-                || sender.getBalance() < amount
-                || sender.isFrozen()) {
+        if (receiver == null || senderAccount.equals(receiverAccount)) {
             return false;
         }
-        sender.withdraw(amount);
+        if (!withdrawWithBackup(customer, senderAccount, amount)) {
+            return false;
+        }
         receiver.deposit(amount);
-
         return true;
     }
 
@@ -189,12 +182,9 @@ public class Bank {
     public String createJointAccount(Customer customer, String otherUsername) {
         Customer otherCustomer = findCustomerByUsername(otherUsername);
 
-        if (!customers.contains(customer)
-                || otherCustomer == null
-                || customer == otherCustomer) {
+        if (!customers.contains(customer) || otherCustomer == null || customer == otherCustomer) {
             return null;
         }
-
         String accountNumber = createAdditionalAccount(customer);
         otherCustomer.addAccountNumber(accountNumber);
 
@@ -213,5 +203,38 @@ public class Bank {
             }
         }
         return numberOfOwners > 1;
+    }
+
+    public boolean linkAccounts(Customer customer, String accountNumber, String backupAccountNumber) {
+        BankAccount account = getAccountForCustomer(customer, accountNumber);
+        BankAccount backupAccount = getAccountForCustomer(customer, backupAccountNumber);
+
+        if (account == null || backupAccount == null || accountNumber.equals(backupAccountNumber)) {
+            return false;
+        }
+        customer.linkAccount(accountNumber, backupAccountNumber);
+        return true;
+    }
+
+    public boolean withdrawWithBackup(Customer customer, String accountNumber, double amount) {
+        BankAccount account = getAccountForCustomer(customer, accountNumber);
+
+        if (account == null || account.isFrozen() || amount <= 0) {
+            return false;
+        }
+        if (amount > account.getBalance()) {
+            BankAccount backup = getAccountForCustomer(customer, customer.getLinkedAccount(accountNumber));
+            double amountNeeded = amount - account.getBalance();
+
+            if (backup == null || backup == account
+                    || backup.isFrozen()
+                    || backup.getBalance() < amountNeeded) {
+                return false;
+            }
+            backup.withdraw(amountNeeded);
+            account.deposit(amountNeeded);
+        }
+        account.withdraw(amount);
+        return true;
     }
 }

@@ -40,13 +40,12 @@ Default admin login:
    
 ## What user stories do you intend to complete next iteration?
 1. A bank customer should be able to create a joint account with another existing bank customer.
-2. A bank customer should be able to change their login password by verifying their current password.
-3. A bank customer should be able to filter their transaction history by transaction type (deposit, withdrawal, transfer, interest, or fee).
-4. A bank customer should be able to set a savings goal for an account and track their progress toward the target amount.
-5. A bank customer should be able to apply for a personal loan by specifying the requested amount and repayment period.
-6. A bank administrator should be able to approve or reject loan applications and assign an interest rate to approved loans.
-7. A bank customer should be able to make payments toward an outstanding loan using an existing bank account.
-8. A bank administrator should be able to view all outstanding loans, including borrower information, remaining balances, and repayment progress.
+3. A bank customer should be able to change their login password by verifying their current password.
+4. A bank customer should be able to filter their transaction history by transaction type (deposit, withdrawal, transfer, interest, or fee).
+5. A bank customer should be able to request money from another existing bank customer, who can accept or decline the request.
+6. A bank customer should be able to set a savings goal for an account and receive notifications when reaching 25%, 50%, 75%, and 100% of their savings goal.
+7. A bank customer should be able to generate an account statement containing their balance and transaction history.
+8. A bank administrator should be able to reverse an eligible transaction that was made in error.
 
 ## Is there anything that you implemented but doesn't currently work?
 All implemented user stories are currently working as expected based on our testing so far. We encountered an issue where customers couldn't transfer money to accounts owned by other customers, but we were able to fix it in this iteration. 

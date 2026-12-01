@@ -1,9 +1,14 @@
 package main;
 
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
 public class MainMenu {
+
+    private static final int CUSTOMER_LOGIN_SELECTION = 1;
+    private static final int ADMIN_LOGIN_SELECTION = 2;
+    private static final int EXIT_SELECTION = 3;
 
     private static final int DEPOSIT_SELECTION = 1;
     private static final int WITHDRAWAL_SELECTION = 2;
@@ -12,37 +17,84 @@ public class MainMenu {
     private static final int TRANSACTION_HISTORY_SELECTION = 5;
     private static final int TRANSFER_SELECTION = 6;
     private static final int CREATE_ACCOUNT_SELECTION = 7;
-    private static final int ADMIN_LOGIN_SELECTION = 8;
-    private static final int EXIT_SELECTION = 9;
-    private static final int MAX_SELECTION = 9;
+    private static final int SET_LOW_BALANCE = 8;
+    private static final int SWITCH_ACCOUNT_SELECTION = 9;
+    private static final int CUSTOMER_LOGOUT_SELECTION = 10;
+    private static final int MAX_CUSTOMER_SELECTION = 10;
 
     private Customer customer;
     private Bank bank;
     private Scanner keyboardInput;
+    private String activeAccountNumber;
 
     public MainMenu() {
-        this.customer = new Customer("John Doe");
+        this.customer = null;
         this.bank = new Bank();
         this.keyboardInput = new Scanner(System.in);
+        this.activeAccountNumber = null;
+
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
 
         BankAccount demoAccount = new BankAccount();
         bank.registerExistingAccount("1001", demoAccount);
-        customer.addAccountNumber("1001");
+        john.addAccountNumber("1001");
+
+        bank.registerExistingCustomer(john);
+    }
+
+    private void displayWelcomeMenu() {
+        System.out.println("1. Customer login");
+        System.out.println("2. Admin login");
+        System.out.println("3. Exit");
+    }
+
+    private void loginAsCustomer() {
+        System.out.print("Enter username: ");
+        String username = keyboardInput.next();
+
+        System.out.print("Enter password: ");
+        String password = keyboardInput.next();
+
+        Customer loggedInCustomer = bank.authenticateCustomer(username, password);
+
+        if (loggedInCustomer == null) {
+            System.out.println("Invalid username or password.");
+            return;
+        }
+        customer = loggedInCustomer;
+        activeAccountNumber = null;
+
+        System.out.println("Login successful.");
+        System.out.println("Welcome, " + customer.getCustomerName() + "!");
+
+        selectAccount();
+        customerOptions();
     }
 
     public void displayOptions() {
-        System.out.println("Welcome, " + customer.getCustomerName() + "!");
-        System.out.println("Your Accounts: ");
+        System.out.println("Your Accounts:");
+
         Set<String> accountNumbers = customer.getAccountNumbers();
-        
+
         if (accountNumbers.isEmpty()) {
             System.out.println("No accounts found.");
         } else {
             for (String accountNumber : accountNumbers) {
-                System.out.println("Account " + accountNumber);
+                BankAccount account =
+                        bank.getAccountForCustomer(customer, accountNumber);
+
+                String accountStatus = "";
+
+                if (accountNumber.equals(activeAccountNumber)) {
+                    accountStatus += " (Selected)";
+                }
+                if (account != null && account.isFrozen()) {
+                    accountStatus += " (Frozen)";
+                }
+
+                System.out.println("\tAccount " + accountNumber + accountStatus);
             }
         }
-
         System.out.println("1. Make a deposit");
         System.out.println("2. Make a withdrawal");
         System.out.println("3. Close an account");
@@ -50,8 +102,9 @@ public class MainMenu {
         System.out.println("5. View transaction history");
         System.out.println("6. Transfer to another account");
         System.out.println("7. Create additional account");
-        System.out.println("8. Admin login");
-        System.out.println("9. Exit the app");
+        System.out.println("8. Set low balance alert");
+        System.out.println("9. Switch account");
+        System.out.println("10. Log out");
     }
 
     public int getUserSelection(int max) {
@@ -64,6 +117,9 @@ public class MainMenu {
                 selection = keyboardInput.nextInt();
             } else {
                 keyboardInput.next();
+                selection = -1;
+            }
+            if (selection < 1 || selection > max) {
                 System.out.println("Invalid selection, please try again.");
             }
         }
@@ -93,29 +149,77 @@ public class MainMenu {
             case CREATE_ACCOUNT_SELECTION:
                 createAdditionalAccount();
                 break;
-            case ADMIN_LOGIN_SELECTION:
-                loginAsAdmin();
+            case SET_LOW_BALANCE:
+                setLowBalanceAlert();
                 break;
-            case EXIT_SELECTION:
-                System.out.println("Exiting the app...");
+            case SWITCH_ACCOUNT_SELECTION:
+                selectAccount();
+                break;
+            case CUSTOMER_LOGOUT_SELECTION:
+                System.out.println("Logging out...");
                 break;
             default:
                 System.out.println("Invalid selection, please try again.");
         }
     }
 
-    private void performDeposit() {
-        System.out.print("Enter your account number: ");
-        String accountNumber = keyboardInput.next();
+    private void customerOptions() {
+        int selection = -1;
 
-        BankAccount account =
-                bank.getAccountForCustomer(customer, accountNumber);
+        while (selection != CUSTOMER_LOGOUT_SELECTION) {
+            displayOptions();
+            selection = getUserSelection(MAX_CUSTOMER_SELECTION);
+            processInput(selection);
+            System.out.println();
+        }
+        customer = null;
+        activeAccountNumber = null;
+    }
 
-        if (account == null) {
-            System.out.println("Invalid account number.");
+    private void selectAccount() {
+        if (customer.getAccountNumbers().isEmpty()) {
+            System.out.println("You have no accounts.");
             return;
         }
+        while (true) {
+            System.out.println("Your Accounts:");
 
+            for (String accountNumber : customer.getAccountNumbers()) {
+                System.out.println("Account " + accountNumber);
+            }
+            System.out.print("Enter the account number you want to use: ");
+            String accountNumber = keyboardInput.next();
+
+            if (bank.getAccountForCustomer(customer, accountNumber) != null) {
+                activeAccountNumber = accountNumber;
+                System.out.println("Now using account " + activeAccountNumber);
+                return;
+            } else {
+                System.out.println("Invalid account number. Please try again.");
+            }
+        }
+    }
+
+    private BankAccount getActiveAccount() {
+        if (activeAccountNumber == null) {
+            System.out.println("Please select an account first.");
+            return null;
+        }
+        BankAccount account =
+                bank.getAccountForCustomer(customer, activeAccountNumber);
+
+        if (account == null) {
+            System.out.println("Active account could not be found.");
+        }
+        return account;
+    }
+
+    private void performDeposit() {
+        BankAccount account = getActiveAccount();
+
+        if (account == null) {
+            return;
+        }
         System.out.print("How much would you like to deposit: ");
         double depositAmount = keyboardInput.nextDouble();
 
@@ -128,20 +232,36 @@ public class MainMenu {
     }
 
     private void performWithdrawal() {
-        System.out.print("Enter your account number: ");
-        String accountNumber = keyboardInput.next();
-
-        BankAccount account =
-                bank.getAccountForCustomer(customer, accountNumber);
+        BankAccount account = getActiveAccount();
 
         if (account == null) {
-            System.out.println("Invalid account number.");
             return;
         }
-
+        if (account.isFrozen()) {
+            System.out.println("Withdrawal unavailable. This account is frozen.");
+            return;
+        }
         System.out.print("How much would you like to withdraw: ");
         double withdrawalAmount = keyboardInput.nextDouble();
 
+        if (withdrawalAmount > 0
+                && withdrawalAmount <= account.getBalance()
+                && account.getThreshold() > 0
+                && account.getBalance() - withdrawalAmount < account.getThreshold()) {
+
+            System.out.println("This withdrawal would bring your balance below "
+                    + "the set threshold of $" + account.getThreshold()
+                    + ". Would you like to proceed? (Y/N):");
+
+            String response = keyboardInput.next();
+
+            if (!response.equalsIgnoreCase("Y")) {
+                System.out.println("Withdrawal cancelled.");
+                return;
+            } else {
+                System.out.println("Proceeding with withdrawal...");
+            }
+        }
         try {
             account.withdraw(withdrawalAmount);
             System.out.println("Withdrawal successful.");
@@ -151,93 +271,110 @@ public class MainMenu {
     }
 
     private void closeAccount() {
-        System.out.print("Enter the account number to close: ");
-        String accountNumber = keyboardInput.next();
-
-        boolean isClosed = bank.closeAccount(customer, accountNumber);
+        if (getActiveAccount() == null) {
+            return;
+        }
+        boolean isClosed = bank.closeAccount(customer, activeAccountNumber);
 
         if (isClosed) {
             System.out.println("Account closed successfully.");
+            activeAccountNumber = null;
+
+            if (!customer.getAccountNumbers().isEmpty()) {
+                selectAccount();
+            }
         } else {
             System.out.println(
-                    "Account could not be closed. "
-                    + "The account may not exist or may have money in it.");
+                    "Account could not be closed. The account may have money in it.");
         }
     }
 
     private void checkBalance() {
-        System.out.print("Enter your account number: ");
-        String accountNumber = keyboardInput.next();
-
-        BankAccount account =
-                bank.getAccountForCustomer(customer, accountNumber);
+        BankAccount account = getActiveAccount();
 
         if (account == null) {
-            System.out.println("Invalid account number.");
             return;
         }
-
         System.out.println("Your current balance is: $" + account.getBalance());
+
+        if (account.checkIfBelowThreshold()) {
+            double amountNeeded = account.getThreshold() - account.getBalance();
+
+            System.out.println("Warning: Your balance is below your threshold of $"
+                    + account.getThreshold());
+            System.out.println("Deposit $" + amountNeeded
+                    + " to reach your threshold.");
+        }
     }
 
     private void viewTransactionHistory() {
-        System.out.print("Enter your account number: ");
-        String accountNumber = keyboardInput.next();
-
-        BankAccount account = bank.getAccountForCustomer(customer, accountNumber);
+        BankAccount account = getActiveAccount();
 
         if (account == null) {
-            System.out.println("Invalid account number.");
             return;
         }
-
-        System.out.println("\nTransaction History for Account " + accountNumber + ":");
-
+        System.out.println("Transaction History for Account "
+                + activeAccountNumber + ":");
         if (account.getTransactionHistory().isEmpty()) {
             System.out.println("No transactions recorded.");
             return;
         }
-
         for (String transaction : account.getTransactionHistory()) {
             System.out.println(transaction);
         }
-        
     }
 
     private void createAdditionalAccount() {
         String accountNumber = bank.createAdditionalAccount(customer);
+
         System.out.println("Account created successfully.");
         System.out.println("Your new account number is: " + accountNumber);
+
+        if (activeAccountNumber == null) {
+            activeAccountNumber = accountNumber;
+            System.out.println("Now using account " + activeAccountNumber);
+        }
     }
 
     private void performTransfer() {
-        System.out.print("Enter your account number: ");
-        String senderAccountNumber = keyboardInput.next();
-
-        BankAccount senderAccount =
-                bank.getAccountForCustomer(customer, senderAccountNumber);
+        BankAccount senderAccount = getActiveAccount();
 
         if (senderAccount == null) {
-            System.out.println("Invalid account number.");
             return;
         }
-
+        if (senderAccount.isFrozen()) {
+            System.out.println("Transfer unavailable. This account is frozen.");
+            return;
+        }
         System.out.print("Enter the recipient's account number: ");
         String receiverAccountNumber = keyboardInput.next();
-
-        BankAccount receiverAccount =
-                bank.getAccountForCustomer(customer, receiverAccountNumber);
-
-        if (receiverAccount == null) {
-            System.out.println("Invalid recipient account number.");
-            return;
-        }
 
         System.out.print("How much would you like to transfer: ");
         double transferAmount = keyboardInput.nextDouble();
 
+        if (!Double.isFinite(transferAmount)
+                || transferAmount <= 0
+                || transferAmount > senderAccount.getBalance()
+                || receiverAccountNumber.equals(activeAccountNumber)) {
+            System.out.println("Transfer could not be completed.");
+            return;
+        }
+        if (senderAccount.getThreshold() > 0
+                && senderAccount.getBalance() - transferAmount
+                        < senderAccount.getThreshold()) {
+
+            System.out.print("This transfer would bring your balance below "
+                    + "your threshold of $" + senderAccount.getThreshold()
+                    + ". Proceed? (Y/N): ");
+
+            if (!keyboardInput.next().equalsIgnoreCase("Y")) {
+                System.out.println("Transfer cancelled.");
+                return;
+            }
+        }
+
         boolean transferred = bank.transferMoney(
-                senderAccountNumber, receiverAccountNumber, transferAmount);
+                customer, activeAccountNumber, receiverAccountNumber, transferAmount);
 
         if (transferred) {
             System.out.println("Transfer successful.");
@@ -246,12 +383,15 @@ public class MainMenu {
         }
     }
 
-    private void adminInterestDeposit(String password) {
+    private void adminInterestDeposit() {
         System.out.print("Enter the account number to deposit interest: ");
         String accountNumber = keyboardInput.next();
+
         System.out.print("Enter the interest amount: ");
         double interestAmount = keyboardInput.nextDouble();
-        boolean interestDeposited = bank.depositInterest(password, accountNumber, interestAmount);
+
+        boolean interestDeposited = bank.depositInterest(accountNumber, interestAmount);
+
         if (interestDeposited) {
             System.out.println("Interest deposited successfully.");
         } else {
@@ -259,12 +399,15 @@ public class MainMenu {
         }
     }
 
-    private void adminFeeCollection(String password) {
+    private void adminFeeCollection() {
         System.out.print("Enter the account number to collect fees from: ");
         String accountNumber = keyboardInput.next();
+
         System.out.print("Enter the fee amount: ");
         double feeAmount = keyboardInput.nextDouble();
-        boolean feesCollected = bank.collectFees(password, accountNumber, feeAmount);
+
+        boolean feesCollected = bank.collectFees(accountNumber, feeAmount);
+
         if (feesCollected) {
             System.out.println("Fees collected successfully.");
         } else {
@@ -272,29 +415,131 @@ public class MainMenu {
         }
     }
 
-    private void adminOptions(String password) {
+    private void adminAddCustomer() {
+        keyboardInput.nextLine();
+
+        System.out.print("Enter the customer's name: ");
+        String customerName = keyboardInput.nextLine();
+
+        System.out.print("Enter a username: ");
+        String username = keyboardInput.next();
+
+        System.out.print("Enter a password: ");
+        String password = keyboardInput.next();
+
+        Customer newCustomer = bank.addCustomer(customerName, username, password);
+
+        if (newCustomer != null) {
+            System.out.println("Customer added successfully.");
+            System.out.println("Account number: "
+                    + newCustomer.getAccountNumbers().iterator().next());
+        } else {
+            System.out.println("Failed to add customer. Check the details or username.");
+        }
+    }
+
+    private void adminViewCustomers() {
+        List<Customer> customers = bank.getCustomers();
+
+        if (customers == null) {
+            System.out.println("Administrator login required.");
+            return;
+        }
+        if (customers.isEmpty()) {
+            System.out.println("No customers found.");
+            return;
+        }
+        System.out.println("Customers at 2307 Bank:");
+
+        for (Customer registeredCustomer : customers) {
+            System.out.println("\n" + registeredCustomer.getCustomerName());
+            System.out.println("Accounts: ");
+
+            Set<String> accountNumbers = registeredCustomer.getAccountNumbers();
+
+            if (accountNumbers.isEmpty()) {
+                System.out.println("No accounts found.");
+            } else {
+                for (String accountNumber : accountNumbers) {
+                    BankAccount account =
+                            bank.getAccountForCustomer(registeredCustomer, accountNumber);
+
+                    if (account != null && account.isFrozen()) {
+                        System.out.println("\tAccount " + accountNumber + " (Frozen)");
+                    } else {
+                        System.out.println("\tAccount " + accountNumber);
+                    }
+                }
+            }
+        }
+    }
+
+    private void adminFreezeAccount() {
+        System.out.print("Enter the account number to freeze: ");
+        String accountNumber = keyboardInput.next();
+
+        boolean isFrozen = bank.freezeAccount(accountNumber);
+
+        if (isFrozen) {
+            System.out.println("Account " + accountNumber + " has been frozen.");
+        } else {
+            System.out.println("Failed to freeze account. "
+                    + "The account may not exist or may already be frozen.");
+        }
+    }
+
+    private void adminUnfreezeAccount() {
+        System.out.print("Enter the account number to unfreeze: ");
+        String accountNumber = keyboardInput.next();
+
+        boolean isUnfrozen = bank.unfreezeAccount(accountNumber);
+
+        if (isUnfrozen) {
+            System.out.println("Account " + accountNumber + " has been unfrozen.");
+        } else {
+            System.out.println("Failed to unfreeze account. "
+                    + "The account may not exist or may not be frozen.");
+        }
+    }
+
+    private void adminOptions() {
         System.out.println("Admin login successful.");
         String selection = "";
 
-        while (!selection.equals("3")) {
+        while (!selection.equals("7")) {
             System.out.println("1. Deposit interest to an account");
             System.out.println("2. Collect fees from an account");
-            System.out.println("3. Return to customer menu");
+            System.out.println("3. Add new customer");
+            System.out.println("4. View all customers and accounts");
+            System.out.println("5. Freeze customer account");
+            System.out.println("6. Unfreeze customer account");
+            System.out.println("7. Return to welcome menu");
             System.out.print("Please make a selection: ");
 
             selection = keyboardInput.next();
 
             switch (selection) {
                 case "1":
-                    //deposit interest to an account
-                    adminInterestDeposit(password);
+                    adminInterestDeposit();
                     break;
                 case "2":
-                    //collect fees from an account
-                    adminFeeCollection(password);
+                    adminFeeCollection();
                     break;
                 case "3":
-                    System.out.println("Returning to customer menu...");
+                    adminAddCustomer();
+                    break;
+                case "4":
+                    adminViewCustomers();
+                    break;
+                case "5":
+                    adminFreezeAccount();
+                    break;
+                case "6":
+                    adminUnfreezeAccount();
+                    break;
+                case "7":
+                    bank.logoutAdmin();
+                    System.out.println("Returning to welcome menu...");
                     break;
                 default:
                     System.out.println("Invalid selection, please try again.");
@@ -305,26 +550,68 @@ public class MainMenu {
     private void loginAsAdmin() {
         System.out.print("Please enter the admin password: ");
         String password = keyboardInput.next();
+
         if (bank.authenticateAdminLogin(password)) {
-            adminOptions(password);
+            adminOptions();
         } else {
             System.out.println("Invalid admin password.");
         }
     }
+    
+    private void setLowBalanceAlert() {
+        BankAccount account = getActiveAccount();
+        if (account == null) {
+            return;
+        }
+        System.out.print("Suggested low balance threshold: $" + account.getBalance() * 0.1);
+        System.out.print("\nEnter your preferred low balance alert threshold: ");
+        double threshold = keyboardInput.nextDouble();
 
+        if (threshold < 0) {
+            System.out.println("Threshold cannot be negative.");
+            return;
+        }
+        System.out.println("Would you like to set the low balance alert to all your accounts? (Y/N): ");
+        String response = keyboardInput.next();
+
+        if (response.equalsIgnoreCase("Y")) {
+            for (String accountNumber : customer.getAccountNumbers()) {
+                BankAccount customerAccount = bank.getAccountForCustomer(customer, accountNumber);
+                if (customerAccount != null) {
+                    customerAccount.setThreshold(threshold);
+                }
+            }
+            System.out.println("Low balance alert threshold set to $" + threshold + " for all accounts.");
+        } else {
+            account.setThreshold(threshold);
+            System.out.println("Low balance alert threshold set to $" + threshold + " for account " + activeAccountNumber + ".");
+        }
+    }
 
     public void run() {
-        System.out.println("Welcome to the 2307 Bank App!");
+        System.out.println("---------- Welcome to the 2307 Bank App! ----------");
 
         int selection = -1;
 
         while (selection != EXIT_SELECTION) {
-            displayOptions();
-            selection = getUserSelection(MAX_SELECTION);
-            processInput(selection);
-        }
+            displayWelcomeMenu();
+            selection = getUserSelection(EXIT_SELECTION);
 
-        System.out.println("Thank you for using the 2307 Bank App!");
+            switch (selection) {
+                case CUSTOMER_LOGIN_SELECTION:
+                    loginAsCustomer();
+                    break;
+                case ADMIN_LOGIN_SELECTION:
+                    loginAsAdmin();
+                    break;
+                case EXIT_SELECTION:
+                    System.out.println("Exiting the app...");
+                    break;
+            }
+
+            System.out.println();
+        }
+        System.out.println("----- Thank you for using the 2307 Bank App! -----");
     }
 
     public static void main(String[] args) {

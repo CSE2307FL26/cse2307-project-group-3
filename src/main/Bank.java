@@ -1,20 +1,29 @@
 package main;
 
 import java.util.HashMap;
+import java.util.ArrayList; 
 
 public class Bank {
 
     private HashMap<String, BankAccount> accounts;
     private int nextAccountNumber;
-    private static String AdminPassword = "admin123";
+    private static final String ADMIN_PASSWORD = "admin123";
+    private boolean adminLoggedIn;
+    private ArrayList<Customer> customers;
 
     public Bank() {
         this.accounts = new HashMap<String, BankAccount>();
         this.nextAccountNumber = 1001;
+        this.adminLoggedIn = false;
+        this.customers = new ArrayList<Customer>();
     }
 
     public void registerExistingAccount(String accountNumber, BankAccount account) {
         accounts.put(accountNumber, account);
+    }
+
+    public void registerExistingCustomer(Customer customer) {
+        customers.add(customer);
     }
 
     public BankAccount getAccountForCustomer(
@@ -35,24 +44,22 @@ public class Bank {
         return true;
     }
 
-    public boolean transferMoney(String senderAccount, String receiverAccount, double amount) {
-        BankAccount sender = accounts.get(senderAccount);
+    public boolean transferMoney(Customer customer, String senderAccount,
+        String receiverAccount, double amount) {
+
+        BankAccount sender = getAccountForCustomer(customer, senderAccount);
         BankAccount receiver = accounts.get(receiverAccount);
 
-        if (sender == null || receiver == null) {
-            return false;
-        }
-        if (sender.getBalance() < amount) {
-            return false;
-        }
-        if (amount <= 0) {
-            return false;
-        }
-        if (senderAccount.equals(receiverAccount)) {
+        if (sender == null || receiver == null
+                || amount <= 0 || !Double.isFinite(amount)
+                || senderAccount.equals(receiverAccount)
+                || sender.getBalance() < amount
+                || sender.isFrozen()) {
             return false;
         }
         sender.withdraw(amount);
         receiver.deposit(amount);
+
         return true;
     }
 
@@ -64,7 +71,6 @@ public class Bank {
             nextAccountNumber++;
             accountNumber = String.valueOf(nextAccountNumber);
         }
-
         BankAccount account = new BankAccount();
 
         accounts.put(accountNumber, account);
@@ -76,36 +82,104 @@ public class Bank {
     }
 
     public boolean authenticateAdminLogin(String password) {
-        return AdminPassword.equals(password);
+        adminLoggedIn = ADMIN_PASSWORD.equals(password);
+        return adminLoggedIn;
     }
 
-    public boolean collectFees(String adminPassword, String accountNumber, double feeAmount) {
-        if (!authenticateAdminLogin(adminPassword) || feeAmount <= 0) {
+    public boolean collectFees(String accountNumber, double feeAmount) {
+        if (!adminLoggedIn || feeAmount <= 0) {
             return false;
         }
-
         BankAccount account = accounts.get(accountNumber);
-        if (account == null || feeAmount > account.getBalance()) {
+
+        if (account == null || feeAmount > account.getBalance() || account.isFrozen()) {
             return false;
         }
-        else account.withdraw(feeAmount);
-
+        account.withdraw(feeAmount);
         return true;
     }
 
 
-    public boolean depositInterest(String adminPassword, String accountNumber, double interestAmount) {
-        if (!authenticateAdminLogin(adminPassword) || interestAmount <= 0) {
+    public boolean depositInterest(String accountNumber, double interestAmount) {
+        if (!adminLoggedIn || interestAmount <= 0) {
             return false;
         }
-
         BankAccount account = accounts.get(accountNumber);
+
         if (account == null) {
             return false;
         }
-        else {
-            account.deposit(interestAmount);
+        account.deposit(interestAmount);
+        return true;
+    }
+
+    public void logoutAdmin() {
+        adminLoggedIn = false;
+    }
+
+    public Customer addCustomer(String customerName, String username, String password) {
+        if (!adminLoggedIn || customerName.trim().isEmpty()
+                || username.trim().isEmpty() || password.isEmpty()
+                || usernameExists(username)) {
+            return null;
         }
+        Customer customer = new Customer(customerName, username, password);
+        customers.add(customer);
+        createAdditionalAccount(customer);
+
+        return customer;
+    }
+
+    public int getNumberOfCustomers() {
+        return customers.size();
+    }
+
+    public ArrayList<Customer> getCustomers() {
+        if (!adminLoggedIn) {
+            return null;
+        }
+        return new ArrayList<Customer>(customers);
+    }
+
+    public Customer authenticateCustomer(String username, String password) {
+        for (Customer customer : customers) {
+            if (customer.authenticate(username, password)) {
+                return customer;
+            }
+        }
+        return null;
+    }
+
+    public boolean usernameExists(String username) {
+        for (Customer customer : customers) {
+            if (customer.getUsername().equals(username)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean freezeAccount(String accountNumber) {
+        if (!adminLoggedIn) {
+            return false;
+        }
+        BankAccount account = accounts.get(accountNumber);
+        if (account == null || account.isFrozen()) {
+            return false;
+        }
+        account.freezeAccount();
+        return true;
+    }
+
+    public boolean unfreezeAccount(String accountNumber) {
+        if (!adminLoggedIn) {
+            return false;
+        }
+        BankAccount account = accounts.get(accountNumber);
+        if (account == null || !account.isFrozen()) {
+            return false;
+        }
+        account.unfreezeAccount();
         return true;
     }
 }

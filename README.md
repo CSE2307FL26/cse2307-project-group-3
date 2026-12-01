@@ -42,7 +42,7 @@ Default admin login:
 1. A bank customer should be able to create a joint account with another existing bank customer.
 2. A bank customer should be able to link the joint account or another owned account to automatically cover insufficient funds when making a withdrawal or transfer.
 3. A bank customer should be able to change their login password by verifying their current password.
-4. A bank customer should be able to filter their transaction history by transaction type (deposit, withdrawal, transfer, interest, or fee).
+4. A bank customer should be able to filter their transaction history by transaction type (deposit, withdrawal, transfer).
 5. A bank customer should be able to request money from another existing bank customer, who can accept or decline the request.
 6. A bank customer should be able to set a savings goal for an account and receive notifications when reaching 25%, 50%, 75%, and 100% of their savings goal.
 7. A bank customer should be able to generate an account statement containing their balance and transaction history.

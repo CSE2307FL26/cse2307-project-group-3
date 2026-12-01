@@ -2,6 +2,7 @@ package main;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.HashMap;
 
 public class Customer {
 
@@ -9,12 +10,14 @@ public class Customer {
     private final String username;
     private final String password;
     private final Set<String> accountNumbers;
+    private final HashMap<String, String> linkedAccounts;
 
     public Customer(String customerName, String username, String password) {
         this.customerName = customerName;
         this.username = username;
         this.password = password;
         this.accountNumbers = new HashSet<String>();
+        this.linkedAccounts = new HashMap<String, String>();
     }
 
     public void addAccountNumber(String accountNumber) {
@@ -47,5 +50,13 @@ public class Customer {
 
     public boolean authenticate(String username, String password) {
         return this.username.equals(username) && this.password.equals(password);
+    }
+
+    void linkAccount(String accountNumber, String backupAccountNumber) {
+        linkedAccounts.put(accountNumber, backupAccountNumber);
+    }
+
+    public String getLinkedAccount(String accountNumber) {
+        return linkedAccounts.get(accountNumber);
     }
 }

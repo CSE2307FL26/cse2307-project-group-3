@@ -20,8 +20,9 @@ public class MainMenu {
     private static final int SET_LOW_BALANCE = 8;
     private static final int SWITCH_ACCOUNT_SELECTION = 9;
     private static final int CREATE_JOINT_ACCOUNT_SELECTION = 10;
-    private static final int CUSTOMER_LOGOUT_SELECTION = 11;
-    private static final int MAX_CUSTOMER_SELECTION = 11;
+    private static final int LINK_ACCOUNT_SELECTION = 11;
+    private static final int CUSTOMER_LOGOUT_SELECTION = 12;
+    private static final int MAX_CUSTOMER_SELECTION = 12;
 
     private Customer customer;
     private Bank bank;
@@ -81,9 +82,7 @@ public class MainMenu {
             System.out.println("No accounts found.");
         } else {
             for (String accountNumber : accountNumbers) {
-                BankAccount account =
-                        bank.getAccountForCustomer(customer, accountNumber);
-
+                BankAccount account = bank.getAccountForCustomer(customer, accountNumber);
                 String accountStatus = "";
 
                 if (accountNumber.equals(activeAccountNumber)) {
@@ -92,7 +91,6 @@ public class MainMenu {
                 if (account != null && account.isFrozen()) {
                     accountStatus += " (Frozen)";
                 }
-
                 System.out.println("\tAccount " + accountNumber + accountStatus);
             }
         }
@@ -106,7 +104,8 @@ public class MainMenu {
         System.out.println("8. Set low balance alert");
         System.out.println("9. Switch account");
         System.out.println("10. Create joint account");
-        System.out.println("11. Log out");
+        System.out.println("11. Link account");
+        System.out.println("12. Log out");
     }
 
     public int getUserSelection(int max) {
@@ -159,6 +158,9 @@ public class MainMenu {
                 break;
             case CREATE_JOINT_ACCOUNT_SELECTION:
                 createJointAccount();
+                break;
+            case LINK_ACCOUNT_SELECTION:
+                linkAccount();
                 break;
             case CUSTOMER_LOGOUT_SELECTION:
                 System.out.println("Logging out...");
@@ -216,8 +218,7 @@ public class MainMenu {
             System.out.println("Please select an account first.");
             return null;
         }
-        BankAccount account =
-                bank.getAccountForCustomer(customer, activeAccountNumber);
+        BankAccount account = bank.getAccountForCustomer(customer, activeAccountNumber);
 
         if (account == null) {
             System.out.println("Active account could not be found.");
@@ -255,28 +256,30 @@ public class MainMenu {
         System.out.print("How much would you like to withdraw: ");
         double withdrawalAmount = keyboardInput.nextDouble();
 
-        if (withdrawalAmount > 0
-                && withdrawalAmount <= account.getBalance()
-                && account.getThreshold() > 0
-                && account.getBalance() - withdrawalAmount < account.getThreshold()) {
-
+        if (!Double.isFinite(withdrawalAmount) || withdrawalAmount <= 0) {
+            System.out.println("Invalid withdrawal amount.");
+            return;
+        }
+        if (account.getThreshold() > 0 && account.getBalance() - withdrawalAmount < account.getThreshold()) {
             System.out.println("This withdrawal would bring your balance below "
                     + "the set threshold of $" + account.getThreshold()
                     + ". Would you like to proceed? (Y/N):");
-
             String response = keyboardInput.next();
 
             if (!response.equalsIgnoreCase("Y")) {
                 System.out.println("Withdrawal cancelled.");
                 return;
-            } else {
-                System.out.println("Proceeding with withdrawal...");
             }
         }
-        try {
-            account.withdraw(withdrawalAmount);
+        double amountNeeded = withdrawalAmount - account.getBalance();
+        boolean withdrawn = bank.withdrawWithBackup(customer, activeAccountNumber, withdrawalAmount);
+
+        if (withdrawn) {
+            if (amountNeeded > 0) {
+                System.out.printf("$%.2f covered by your linked account.%n", amountNeeded);
+            }
             System.out.println("Withdrawal successful.");
-        } catch (IllegalArgumentException exception) {
+        } else {
             System.out.println("Withdrawal could not be completed.");
         }
     }
@@ -295,8 +298,7 @@ public class MainMenu {
                 selectAccount();
             }
         } else {
-            System.out.println(
-                    "Account could not be closed. The account may have money in it.");
+            System.out.println("Account could not be closed. The account may have money in it.");
         }
     }
 
@@ -311,10 +313,8 @@ public class MainMenu {
         if (account.checkIfBelowThreshold()) {
             double amountNeeded = account.getThreshold() - account.getBalance();
 
-            System.out.println("Warning: Your balance is below your threshold of $"
-                    + account.getThreshold());
-            System.out.println("Deposit $" + amountNeeded
-                    + " to reach your threshold.");
+            System.out.println("Warning: Your balance is below your threshold of $" + account.getThreshold());
+            System.out.println("Deposit $" + amountNeeded + " to reach your threshold.");
         }
     }
 
@@ -324,8 +324,7 @@ public class MainMenu {
         if (account == null) {
             return;
         }
-        System.out.println("Transaction History for Account "
-                + activeAccountNumber + ":");
+        System.out.println("Transaction History for Account " + activeAccountNumber + ":");
         if (account.getTransactionHistory().isEmpty()) {
             System.out.println("No transactions recorded.");
             return;
@@ -363,15 +362,11 @@ public class MainMenu {
         System.out.print("How much would you like to transfer: ");
         double transferAmount = keyboardInput.nextDouble();
 
-        if (!Double.isFinite(transferAmount)
-                || transferAmount <= 0
-                || transferAmount > senderAccount.getBalance()
-                || receiverAccountNumber.equals(activeAccountNumber)) {
+        if (!Double.isFinite(transferAmount) || transferAmount <= 0 || receiverAccountNumber.equals(activeAccountNumber)) {
             System.out.println("Transfer could not be completed.");
             return;
         }
-        if (senderAccount.getThreshold() > 0
-                && senderAccount.getBalance() - transferAmount
+        if (senderAccount.getThreshold() > 0 && senderAccount.getBalance() - transferAmount
                         < senderAccount.getThreshold()) {
 
             System.out.print("This transfer would bring your balance below "
@@ -383,10 +378,13 @@ public class MainMenu {
                 return;
             }
         }
-        boolean transferred = bank.transferMoney(
-                customer, activeAccountNumber, receiverAccountNumber, transferAmount);
+        double amountNeeded = transferAmount - senderAccount.getBalance();
+        boolean transferred = bank.transferMoney(customer, activeAccountNumber, receiverAccountNumber, transferAmount);
 
         if (transferred) {
+            if (amountNeeded > 0) {
+                System.out.printf("$%.2f covered by your linked account.%n", amountNeeded);
+            }
             System.out.println("Transfer successful.");
         } else {
             System.out.println("Transfer could not be completed.");
@@ -401,20 +399,32 @@ public class MainMenu {
             System.out.println("You cannot create a joint account with yourself.");
             return;
         }
-        String accountNumber =
-                bank.createJointAccount(customer, otherUsername);
+        String accountNumber = bank.createJointAccount(customer, otherUsername);
 
         if (accountNumber == null) {
-            System.out.println("Joint account could not be created. "
-                    + "Please enter a valid existing customer's username.");
+            System.out.println("Joint account could not be created. " + "Please enter a valid existing customer's username.");
             return;
         }
         System.out.println("Joint account created successfully.");
         System.out.println("Account number: " + accountNumber);
         System.out.println("Both customers now have access to this account.");
 
-        if (activeAccountNumber == null) {
-            activeAccountNumber = accountNumber;
+        if (activeAccountNumber == null) { activeAccountNumber = accountNumber;
+        }
+    }
+
+    private void linkAccount() {
+        if (getActiveAccount() == null) {
+            return;
+        }
+        System.out.print("Enter the account number to link as a backup: ");
+        String backupAccountNumber = keyboardInput.next();
+        boolean linked = bank.linkAccounts(customer, activeAccountNumber, backupAccountNumber);
+
+        if (linked) {
+            System.out.println("Backup account linked successfully.");
+        } else {
+            System.out.println("Could not link account. " + "Please select another account that you own.");
         }
     }
 
@@ -466,8 +476,7 @@ public class MainMenu {
 
         if (newCustomer != null) {
             System.out.println("Customer added successfully.");
-            System.out.println("Account number: "
-                    + newCustomer.getAccountNumbers().iterator().next());
+            System.out.println("Account number: " + newCustomer.getAccountNumbers().iterator().next());
         } else {
             System.out.println("Failed to add customer. Check the details or username.");
         }
@@ -487,18 +496,14 @@ public class MainMenu {
         System.out.println("Registered Customers:");
 
         for (Customer registeredCustomer : customers) {
-            System.out.println("Customer: "
-                    + registeredCustomer.getCustomerName());
-
-            Set<String> accountNumbers =
-                    registeredCustomer.getAccountNumbers();
+            System.out.println("Customer: " + registeredCustomer.getCustomerName());
+            Set<String> accountNumbers = registeredCustomer.getAccountNumbers();
 
             if (accountNumbers.isEmpty()) {
                 System.out.println("\tNo accounts found.");
             } else {
                 for (String accountNumber : accountNumbers) {
-                    BankAccount account = bank.getAccountForCustomer(
-                            registeredCustomer, accountNumber);
+                    BankAccount account = bank.getAccountForCustomer(registeredCustomer, accountNumber);
                     String accountStatus = "";
 
                     if (bank.isJointAccount(accountNumber)) {
@@ -507,8 +512,12 @@ public class MainMenu {
                     if (account != null && account.isFrozen()) {
                         accountStatus += " (Frozen)";
                     }
-                    System.out.println("\tAccount "
-                            + accountNumber + accountStatus);
+                    String backupAccountNumber = registeredCustomer.getLinkedAccount(accountNumber);
+
+                    if (backupAccountNumber != null) {
+                        accountStatus += " (Linked to " + backupAccountNumber + ")";
+                    }
+                    System.out.println("\tAccount " + accountNumber + accountStatus);
                 }
             }
         }
@@ -523,8 +532,7 @@ public class MainMenu {
         if (isFrozen) {
             System.out.println("Account " + accountNumber + " has been frozen.");
         } else {
-            System.out.println("Failed to freeze account. "
-                    + "The account may not exist or may already be frozen.");
+            System.out.println("Failed to freeze account. " + "The account may not exist or may already be frozen.");
         }
     }
 
@@ -537,8 +545,7 @@ public class MainMenu {
         if (isUnfrozen) {
             System.out.println("Account " + accountNumber + " has been unfrozen.");
         } else {
-            System.out.println("Failed to unfreeze account. "
-                    + "The account may not exist or may not be frozen.");
+            System.out.println("Failed to unfreeze account. " + "The account may not exist or may not be frozen.");
         }
     }
 

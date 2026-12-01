@@ -10,6 +10,7 @@ public class CustomerTest {
     public void testCustomerOwnsAccount() {
         Customer customer = new Customer("John Doe", "jdoe1001", "password123");
         customer.addAccountNumber("1001");
+
         assertTrue(customer.ownsAccount("1001"));
     }
 
@@ -18,6 +19,7 @@ public class CustomerTest {
         Customer customer = new Customer("John Doe", "jdoe1001", "password123");
         customer.addAccountNumber("1001");
         customer.removeAccountNumber("1001");
+
         assertFalse(customer.ownsAccount("1001"));
     }
 
@@ -34,18 +36,21 @@ public class CustomerTest {
     @Test
     public void testCorrectCustomerLogin() {
         Customer customer = new Customer("John Doe", "jdoe1001", "password123");
+        
         assertTrue(customer.authenticate("jdoe1001", "password123"));
     }
 
     @Test
     public void testIncorrectCustomerPassword() {
         Customer customer = new Customer("John Doe", "jdoe1001", "password123");
+
         assertFalse(customer.authenticate("jdoe1001", "wrongpassword"));
     }
 
     @Test
     public void testIncorrectCustomerUsername() {
         Customer customer = new Customer("John Doe", "jdoe1001", "password123");
+
         assertFalse(customer.authenticate("wronguser", "password123"));
     }
 }

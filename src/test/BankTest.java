@@ -602,4 +602,53 @@ public class BankTest {
         assertNull(accountNumber);
         assertEquals(numberOfAccounts, john.getNumberOfAccounts());
     }
+
+    @Test
+    public void testLinkAccounts() {
+        Bank bank = new Bank();
+        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
+
+        String accountNumber = bank.createAdditionalAccount(customer);
+        String backupNumber = bank.createAdditionalAccount(customer);
+
+        assertTrue(bank.linkAccounts(customer, accountNumber, backupNumber));
+        assertEquals(backupNumber, customer.getLinkedAccount(accountNumber));
+    }
+
+    @Test
+    public void testCannotLinkAnotherCustomersAccount() {
+        Bank bank = new Bank();
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
+
+        String johnAccount = bank.createAdditionalAccount(john);
+        String janeAccount = bank.createAdditionalAccount(jane);
+
+        assertFalse(bank.linkAccounts(john, johnAccount, janeAccount));
+        assertNull(john.getLinkedAccount(johnAccount));
+    }
+
+    @Test
+    public void testJointAccountCanBeUsedAsBackup() {
+        Bank bank = new Bank();
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
+
+        bank.registerExistingCustomer(john);
+        bank.registerExistingCustomer(jane);
+
+        String personalNumber = bank.createAdditionalAccount(john);
+        String jointNumber = bank.createJointAccount(john, "janedoe1002");
+        BankAccount personal = bank.getAccountForCustomer(john, personalNumber);
+        BankAccount joint = bank.getAccountForCustomer(john, jointNumber);
+
+        personal.deposit(100);
+        joint.deposit(200);
+
+        assertTrue(bank.linkAccounts(john, personalNumber, jointNumber));
+        assertTrue(bank.withdrawWithBackup(john, personalNumber, 150));
+        assertEquals(0.0, personal.getBalance(), 0.001);
+        assertEquals(150.0, joint.getBalance(), 0.001);
+        assertEquals(150.0, bank.getAccountForCustomer(jane, jointNumber).getBalance(), 0.001);
+    }
 }

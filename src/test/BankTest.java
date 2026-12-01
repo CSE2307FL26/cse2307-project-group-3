@@ -268,8 +268,7 @@ public class BankTest {
 
         bank.registerExistingCustomer(customer);
 
-        assertSame(customer,
-                bank.authenticateCustomer("jdoe1001", "password123"));
+        assertSame(customer, bank.authenticateCustomer("jdoe1001", "password123"));
         assertNull(bank.authenticateCustomer("jdoe1001", "wrongpassword"));
     }
 
@@ -280,7 +279,6 @@ public class BankTest {
 
         assertNotNull(bank.addCustomer("John Doe", "jdoe1001", "password123"));
         assertNull(bank.addCustomer("John Doe", "jdoe1001", "differentpassword"));
-
         assertEquals(1, bank.getNumberOfCustomers());
     }
 
@@ -291,8 +289,7 @@ public class BankTest {
 
         Customer customer = bank.addCustomer("John Doe", "jdoe1001", "password123");
 
-        assertSame(customer,
-                bank.authenticateCustomer("jdoe1001", "password123"));
+        assertSame(customer, bank.authenticateCustomer("jdoe1001", "password123"));
     }
 
     @Test
@@ -337,8 +334,7 @@ public class BankTest {
         String johnAccount = bank.createAdditionalAccount(john);
         String janeAccount = bank.createAdditionalAccount(jane);
 
-        BankAccount johnBankAccount =
-                bank.getAccountForCustomer(john, johnAccount);
+        BankAccount johnBankAccount = bank.getAccountForCustomer(john, johnAccount);
 
         johnBankAccount.deposit(100);
 
@@ -362,27 +358,21 @@ public class BankTest {
     public void testFrozenAccountsCantTransferOut() {
         Bank bank = new Bank();
 
-        Customer john = new Customer(
-                "John Doe", "jdoe1001", "password123");
-        Customer jane = new Customer(
-                "Jane Doe", "janedoe1002", "password456");
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
 
         String johnAccount = bank.createAdditionalAccount(john);
         String janeAccount = bank.createAdditionalAccount(jane);
 
-        BankAccount sender =
-                bank.getAccountForCustomer(john, johnAccount);
-        BankAccount receiver =
-                bank.getAccountForCustomer(jane, janeAccount);
+        BankAccount sender = bank.getAccountForCustomer(john, johnAccount);
+        BankAccount receiver = bank.getAccountForCustomer(jane, janeAccount);
 
         sender.deposit(100);
 
         bank.authenticateAdminLogin("admin123");
         bank.freezeAccount(johnAccount);
 
-        assertFalse(bank.transferMoney(
-                john, johnAccount, janeAccount, 40));
-
+        assertFalse(bank.transferMoney(john, johnAccount, janeAccount, 40));
         assertEquals(100, sender.getBalance(), 0.01);
         assertEquals(0, receiver.getBalance(), 0.01);
     }
@@ -391,27 +381,21 @@ public class BankTest {
     public void testFrozenAccountsCanTransferIn() {
         Bank bank = new Bank();
 
-        Customer john = new Customer(
-                "John Doe", "jdoe1001", "password123");
-        Customer jane = new Customer(
-                "Jane Doe", "janedoe1002", "password456");
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
 
         String johnAccount = bank.createAdditionalAccount(john);
         String janeAccount = bank.createAdditionalAccount(jane);
 
-        BankAccount sender =
-                bank.getAccountForCustomer(john, johnAccount);
-        BankAccount receiver =
-                bank.getAccountForCustomer(jane, janeAccount);
+        BankAccount sender = bank.getAccountForCustomer(john, johnAccount);
+        BankAccount receiver = bank.getAccountForCustomer(jane, janeAccount);
 
         sender.deposit(100);
 
         bank.authenticateAdminLogin("admin123");
         bank.freezeAccount(janeAccount);
 
-        assertTrue(bank.transferMoney(
-                john, johnAccount, janeAccount, 40));
-
+        assertTrue(bank.transferMoney(john, johnAccount, janeAccount, 40));
         assertEquals(60, sender.getBalance(), 0.01);
         assertEquals(40, receiver.getBalance(), 0.01);
     }
@@ -427,9 +411,7 @@ public class BankTest {
         bank.authenticateAdminLogin("admin123");
         bank.freezeAccount("1001");
 
-        assertThrows(IllegalArgumentException.class,
-                () -> account.withdraw(40));
-
+        assertThrows(IllegalArgumentException.class, () -> account.withdraw(40));
         assertEquals(100, account.getBalance(), 0.01);
     }
 
@@ -479,33 +461,23 @@ public class BankTest {
     public void testUnfrozenAccountsCanTransferOut() {
         Bank bank = new Bank();
 
-        Customer john = new Customer(
-                "John Doe", "jdoe1001", "password123");
-        Customer jane = new Customer(
-                "Jane Doe", "janedoe1002", "password456");
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
 
         String johnAccount = bank.createAdditionalAccount(john);
         String janeAccount = bank.createAdditionalAccount(jane);
 
-        BankAccount sender =
-                bank.getAccountForCustomer(john, johnAccount);
-        BankAccount receiver =
-                bank.getAccountForCustomer(jane, janeAccount);
+        BankAccount sender = bank.getAccountForCustomer(john, johnAccount);
+        BankAccount receiver = bank.getAccountForCustomer(jane, janeAccount);
 
         sender.deposit(100);
 
         bank.authenticateAdminLogin("admin123");
 
         assertTrue(bank.freezeAccount(johnAccount));
-
-        assertFalse(bank.transferMoney(
-                john, johnAccount, janeAccount, 40));
-
+        assertFalse(bank.transferMoney(john, johnAccount, janeAccount, 40));
         assertTrue(bank.unfreezeAccount(johnAccount));
-
-        assertTrue(bank.transferMoney(
-                john, johnAccount, janeAccount, 40));
-
+        assertTrue(bank.transferMoney(john, johnAccount, janeAccount, 40));
         assertEquals(60, sender.getBalance(), 0.01);
         assertEquals(40, receiver.getBalance(), 0.01);
     }
@@ -521,10 +493,7 @@ public class BankTest {
         bank.authenticateAdminLogin("admin123");
 
         assertTrue(bank.freezeAccount("1001"));
-
-        assertThrows(IllegalArgumentException.class,
-                () -> account.withdraw(30));
-
+        assertThrows(IllegalArgumentException.class, () -> account.withdraw(30));
         assertTrue(bank.unfreezeAccount("1001"));
 
         account.withdraw(30);
@@ -546,5 +515,91 @@ public class BankTest {
 
         assertFalse(bank.unfreezeAccount("1001"));
         assertTrue(account.isFrozen());
+    }
+
+    @Test
+    public void testCreateJointAccount() {
+        Bank bank = new Bank();
+
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
+
+        bank.registerExistingCustomer(john);
+        bank.registerExistingCustomer(jane);
+
+        String accountNumber =
+                bank.createJointAccount(john, "janedoe1002");
+
+        assertNotNull(accountNumber);
+        assertTrue(john.ownsAccount(accountNumber));
+        assertTrue(jane.ownsAccount(accountNumber));
+        assertTrue(bank.isJointAccount(accountNumber));
+
+        BankAccount account = bank.getAccountForCustomer(john, accountNumber);
+
+        assertNotNull(account);
+        assertEquals(0.0, account.getBalance(), 0.001);
+    }
+
+    @Test
+    public void testJointAccountOwnersShareSameAccount() {
+        Bank bank = new Bank();
+
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
+
+        bank.registerExistingCustomer(john);
+        bank.registerExistingCustomer(jane);
+
+        String accountNumber = bank.createJointAccount(john, "janedoe1002");
+
+        BankAccount johnAccount = bank.getAccountForCustomer(john, accountNumber);
+        BankAccount janeAccount = bank.getAccountForCustomer(jane, accountNumber);
+
+        assertNotNull(johnAccount);
+        assertSame(johnAccount, janeAccount);
+    }
+
+    @Test
+    public void testJointAccountOwnersShareBalance() {
+        Bank bank = new Bank();
+
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+        Customer jane = new Customer("Jane Doe", "janedoe1002", "password456");
+
+        bank.registerExistingCustomer(john);
+        bank.registerExistingCustomer(jane);
+
+        String accountNumber = bank.createJointAccount(john, "janedoe1002");
+
+        BankAccount johnAccount = bank.getAccountForCustomer(john, accountNumber);
+        BankAccount janeAccount = bank.getAccountForCustomer(jane, accountNumber);
+
+        johnAccount.deposit(100);
+        assertEquals(100.0, janeAccount.getBalance(), 0.001);
+
+        janeAccount.deposit(50);
+        assertEquals(150.0, johnAccount.getBalance(), 0.001);
+
+        janeAccount.withdraw(30);
+        assertEquals(120.0, johnAccount.getBalance(), 0.001);
+
+        johnAccount.withdraw(20);
+        assertEquals(100.0, janeAccount.getBalance(), 0.001);
+    }
+
+    @Test
+    public void testCannotCreateJointAccountWithNonexistentCustomer() {
+        Bank bank = new Bank();
+
+        Customer john = new Customer("John Doe", "jdoe1001", "password123");
+
+        bank.registerExistingCustomer(john);
+
+        int numberOfAccounts = john.getNumberOfAccounts();
+        String accountNumber = bank.createJointAccount(john, "invalidUsername");
+
+        assertNull(accountNumber);
+        assertEquals(numberOfAccounts, john.getNumberOfAccounts());
     }
 }

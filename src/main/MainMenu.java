@@ -19,8 +19,9 @@ public class MainMenu {
     private static final int CREATE_ACCOUNT_SELECTION = 7;
     private static final int SET_LOW_BALANCE = 8;
     private static final int SWITCH_ACCOUNT_SELECTION = 9;
-    private static final int CUSTOMER_LOGOUT_SELECTION = 10;
-    private static final int MAX_CUSTOMER_SELECTION = 10;
+    private static final int CREATE_JOINT_ACCOUNT_SELECTION = 10;
+    private static final int CUSTOMER_LOGOUT_SELECTION = 11;
+    private static final int MAX_CUSTOMER_SELECTION = 11;
 
     private Customer customer;
     private Bank bank;
@@ -104,7 +105,8 @@ public class MainMenu {
         System.out.println("7. Create additional account");
         System.out.println("8. Set low balance alert");
         System.out.println("9. Switch account");
-        System.out.println("10. Log out");
+        System.out.println("10. Create joint account");
+        System.out.println("11. Log out");
     }
 
     public int getUserSelection(int max) {
@@ -155,6 +157,9 @@ public class MainMenu {
             case SWITCH_ACCOUNT_SELECTION:
                 selectAccount();
                 break;
+            case CREATE_JOINT_ACCOUNT_SELECTION:
+                createJointAccount();
+                break;
             case CUSTOMER_LOGOUT_SELECTION:
                 System.out.println("Logging out...");
                 break;
@@ -185,8 +190,14 @@ public class MainMenu {
             System.out.println("Your Accounts:");
 
             for (String accountNumber : customer.getAccountNumbers()) {
-                System.out.println("Account " + accountNumber);
+                String accountStatus = "";
+
+                if (bank.isJointAccount(accountNumber)) {
+                    accountStatus += " (Joint)";
+                }
+                System.out.println("Account " + accountNumber + accountStatus);
             }
+
             System.out.print("Enter the account number you want to use: ");
             String accountNumber = keyboardInput.next();
 
@@ -372,7 +383,6 @@ public class MainMenu {
                 return;
             }
         }
-
         boolean transferred = bank.transferMoney(
                 customer, activeAccountNumber, receiverAccountNumber, transferAmount);
 
@@ -380,6 +390,31 @@ public class MainMenu {
             System.out.println("Transfer successful.");
         } else {
             System.out.println("Transfer could not be completed.");
+        }
+    }
+
+    private void createJointAccount() {
+        System.out.print("Enter the username of the other account owner: ");
+        String otherUsername = keyboardInput.next();
+
+        if (customer.getUsername().equals(otherUsername)) {
+            System.out.println("You cannot create a joint account with yourself.");
+            return;
+        }
+        String accountNumber =
+                bank.createJointAccount(customer, otherUsername);
+
+        if (accountNumber == null) {
+            System.out.println("Joint account could not be created. "
+                    + "Please enter a valid existing customer's username.");
+            return;
+        }
+        System.out.println("Joint account created successfully.");
+        System.out.println("Account number: " + accountNumber);
+        System.out.println("Both customers now have access to this account.");
+
+        if (activeAccountNumber == null) {
+            activeAccountNumber = accountNumber;
         }
     }
 
@@ -442,33 +477,38 @@ public class MainMenu {
         List<Customer> customers = bank.getCustomers();
 
         if (customers == null) {
-            System.out.println("Administrator login required.");
+            System.out.println("Administrator access required.");
             return;
         }
         if (customers.isEmpty()) {
             System.out.println("No customers found.");
             return;
         }
-        System.out.println("Customers at 2307 Bank:");
+        System.out.println("Registered Customers:");
 
         for (Customer registeredCustomer : customers) {
-            System.out.println("\n" + registeredCustomer.getCustomerName());
-            System.out.println("Accounts: ");
+            System.out.println("Customer: "
+                    + registeredCustomer.getCustomerName());
 
-            Set<String> accountNumbers = registeredCustomer.getAccountNumbers();
+            Set<String> accountNumbers =
+                    registeredCustomer.getAccountNumbers();
 
             if (accountNumbers.isEmpty()) {
-                System.out.println("No accounts found.");
+                System.out.println("\tNo accounts found.");
             } else {
                 for (String accountNumber : accountNumbers) {
-                    BankAccount account =
-                            bank.getAccountForCustomer(registeredCustomer, accountNumber);
+                    BankAccount account = bank.getAccountForCustomer(
+                            registeredCustomer, accountNumber);
+                    String accountStatus = "";
 
-                    if (account != null && account.isFrozen()) {
-                        System.out.println("\tAccount " + accountNumber + " (Frozen)");
-                    } else {
-                        System.out.println("\tAccount " + accountNumber);
+                    if (bank.isJointAccount(accountNumber)) {
+                        accountStatus += " (Joint)";
                     }
+                    if (account != null && account.isFrozen()) {
+                        accountStatus += " (Frozen)";
+                    }
+                    System.out.println("\tAccount "
+                            + accountNumber + accountStatus);
                 }
             }
         }

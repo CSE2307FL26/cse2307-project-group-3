@@ -1,125 +1,141 @@
 package test;
 
-import main.BankAccount;
-
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import main.BankAccount;
 
 public class BankAccountTest {
 
+    private BankAccount account;
+
+    @BeforeEach
+    public void setup() {
+        account = new BankAccount();
+    }
+
+    @Test
+    public void testNewAccountHasZeroBalance() {
+        assertEquals(0.0, account.getBalance(), 0.001);
+    }
+
     @Test
     public void testDeposit() {
-        BankAccount testAccount = new BankAccount();
-        testAccount.deposit(50);
-        assertEquals(50, testAccount.getBalance(), 0.01);
+        account.deposit(50);
+
+        assertEquals(50.0, account.getBalance(), 0.001);
     }
 
     @Test
     public void testInvalidDeposit() {
-        BankAccount testAccount = new BankAccount();
-        try {
-            testAccount.deposit(-50);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
+        assertThrows(IllegalArgumentException.class, () -> account.deposit(-50));
+        assertThrows(IllegalArgumentException.class, () -> account.deposit(0));
+
+        assertEquals(0.0, account.getBalance(), 0.001);
     }
 
     @Test
-    public void testWithdrawalDecreasesBalance() {
-        BankAccount testAccount = new BankAccount();
-        testAccount.deposit(100);
-        testAccount.withdraw(30);
-        assertEquals(70.0, testAccount.getBalance(), 0.01);
+    public void testWithdrawal() {
+        account.deposit(100);
+        account.withdraw(30);
+
+        assertEquals(70.0, account.getBalance(), 0.001);
     }
 
     @Test
-    public void testWithdrawalLargerThanBalanceFails() {
-        BankAccount testAccount = new BankAccount();
-        testAccount.deposit(100.0);
-        try {
-            testAccount.withdraw(150.0);
-            fail();
-        } catch (IllegalArgumentException e) {
-            // do nothing, test passes
-        }
+    public void testInvalidWithdrawal() {
+        account.deposit(100);
+
+        assertThrows(IllegalArgumentException.class, () -> account.withdraw(150));
+        assertThrows(IllegalArgumentException.class, () -> account.withdraw(-30));
+        assertThrows(IllegalArgumentException.class, () -> account.withdraw(0));
+
+        assertEquals(100.0, account.getBalance(), 0.001);
     }
 
     @Test
-    public void testNegativeWithdrawalFails() {
-        BankAccount testAccount = new BankAccount();
-        try {
-            testAccount.withdraw(-50);
-            fail();
-        } catch (IllegalArgumentException e) {
-            // do nothing, test passes
-        }
-    }
-    
-    @Test
-    public void testCheckEmptyAccountBalance() {
-        BankAccount account = new BankAccount();
-        assertEquals(0.0, account.getBalance(), 0.01);
-    }
-
-    @Test 
     public void testNewAccountHasEmptyTransactionHistory() {
-        BankAccount account = new BankAccount();
-
-        assertEquals(0, account.getTransactionHistory().size());
+        assertTrue(account.getTransactionHistory().isEmpty());
     }
 
-    @Test 
-    public void testDepositInTransactionHistory() {
-        BankAccount account = new BankAccount();
+    @Test
+    public void testDepositTransactionHistory() {
+        account.deposit(50);
 
+        assertEquals("Deposit: $50.00", account.getTransactionHistory().get(0));
+    }
+
+    @Test
+    public void testWithdrawalTransactionHistory() {
         account.deposit(100);
+        account.withdraw(25.5);
 
-        assertEquals("Deposit: $100.0", account.getTransactionHistory().get(0));
+        assertEquals("Withdrawal: $25.50", account.getTransactionHistory().get(1));
     }
 
     @Test
-    public void testWithdrawalInTransactionHistory() {
-        BankAccount account = new BankAccount();
-        
-        account.deposit(100);
-        account.withdraw(20);
+    public void testSetThreshold() {
+        account.setThreshold(50);
 
-        assertEquals("Withdrawal: $20.0", account.getTransactionHistory().get(1));
-
+        assertEquals(50.0, account.getThreshold(), 0.001);
     }
 
     @Test
-    public void testSetAndGetThreshold() {
-        BankAccount account = new BankAccount();
-        account.setThreshold(50.00);
-        assertEquals(50.0, account.getThreshold(), 0.01);
-    }
-
-    @Test
-    public void testThresholdCannotBeNegative() {
-        BankAccount account = new BankAccount();
-        try {
-            account.setThreshold(-10.00);
-            fail();
-        } catch (IllegalArgumentException e) {
-            // do nothing, test passes
-        }
+    public void testCannotSetNegativeThreshold() {
+        assertThrows(IllegalArgumentException.class, () -> account.setThreshold(-50));
     }
 
     @Test
     public void testCheckIfBelowThreshold() {
-        BankAccount account = new BankAccount();
-        account.setThreshold(50.00);
-        account.deposit(30.00);
-        assertEquals(true, account.checkIfBelowThreshold());
+        account.deposit(100);
+        account.setThreshold(50);
+
+        assertFalse(account.checkIfBelowThreshold());
+
+        account.withdraw(60);
+
+        assertTrue(account.checkIfBelowThreshold());
+    }
+
+    @Test
+    public void testZeroThresholdDisablesWarning() {
+        account.setThreshold(0);
+
+        assertFalse(account.checkIfBelowThreshold());
     }
 
     @Test
     public void testNewAccountIsNotFrozen() {
-        BankAccount account = new BankAccount();
-
         assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFrozenAccountCannotWithdraw() {
+        account.deposit(100);
+        account.freezeAccount();
+
+        assertThrows(IllegalArgumentException.class, () -> account.withdraw(30));
+        assertEquals(100.0, account.getBalance(), 0.001);
+    }
+
+    @Test
+    public void testFrozenAccountCanDeposit() {
+        account.freezeAccount();
+        account.deposit(100);
+
+        assertEquals(100.0, account.getBalance(), 0.001);
+        assertTrue(account.isFrozen());
+    }
+
+    @Test
+    public void testUnfrozenAccountCanWithdraw() {
+        account.deposit(100);
+        account.freezeAccount();
+        account.unfreezeAccount();
+        account.withdraw(30);
+
+        assertEquals(70.0, account.getBalance(), 0.001);
     }
 }

@@ -5,7 +5,7 @@ import java.util.ArrayList;
 public class BankAccount {
 
     private double balance;
-    private ArrayList<String> transactionHistory;
+    private final ArrayList<String> transactionHistory;
     private double threshold;
     private boolean frozen;
 
@@ -21,8 +21,7 @@ public class BankAccount {
             throw new IllegalArgumentException();
         }
         balance += amount;
-        // Add to transactionHistory
-        transactionHistory.add("Deposit: $" + amount);
+        transactionHistory.add(String.format("Deposit: $%.2f", amount));
     }
 
     public double getBalance() {
@@ -34,8 +33,7 @@ public class BankAccount {
             throw new IllegalArgumentException();
         }
         balance -= amount;
-        // Add to transactionHistory
-        transactionHistory.add("Withdrawal: $" + amount);   
+        transactionHistory.add(String.format("Withdrawal: $%.2f", amount));
     }
 
     public ArrayList<String> getTransactionHistory() {
@@ -61,11 +59,11 @@ public class BankAccount {
         return frozen;
     }
 
-    void freezeAccount() {
-        this.frozen = true;
+    public void freezeAccount() {
+        frozen = true;
     }
 
-    void unfreezeAccount() {
-        this.frozen = false;
+    public void unfreezeAccount() {
+        frozen = false;
     }
 }

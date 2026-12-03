@@ -52,7 +52,7 @@ public class Customer {
         return this.username.equals(username) && this.password.equals(password);
     }
 
-    void linkAccount(String accountNumber, String backupAccountNumber) {
+    public void linkAccount(String accountNumber, String backupAccountNumber) {
         linkedAccounts.put(accountNumber, backupAccountNumber);
     }
 

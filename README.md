@@ -7,6 +7,14 @@
 * Zander Smutz-Ulmer
 * Brianna Guerrero
 
+Default customer login: 
+- username: jdoe1001
+- password: password123
+  
+Default admin login:
+- No username needed
+- password: admin123
+
 ## Iteration 1 User stories
 
 1. A bank customer should be able to deposit into an existing account. (Shook)
@@ -30,15 +38,7 @@
 7. A bank administrator should be able to freeze an existing customer account, preventing withdrawals and transfers.
 8. A bank administrator should be able to unfreeze a frozen customer account, allowing normal account activity again.
 
-Default customer login: 
-- username: jdoe1001
-- password: password123
-  
-Default admin login:
-- No username needed
-- password: admin123
-   
-## What user stories do you intend to complete next iteration?
+## Iteration 3 User stories 
 1. A bank customer should be able to create a joint account with another existing bank customer.
 2. A bank customer should be able to link the joint account or another owned account to automatically cover insufficient funds when making a withdrawal or transfer.
 3. A bank customer should be able to change their login password by verifying their current password.

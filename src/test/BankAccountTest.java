@@ -18,14 +18,14 @@ public class BankAccountTest {
 
     @Test
     public void testNewAccountHasZeroBalance() {
-        assertEquals(0.0, account.getBalance(), 0.001);
+        assertEquals(0.0, account.getBalance());
     }
 
     @Test
     public void testDeposit() {
         account.deposit(50);
 
-        assertEquals(50.0, account.getBalance(), 0.001);
+        assertEquals(50.0, account.getBalance());
     }
 
     @Test
@@ -33,7 +33,7 @@ public class BankAccountTest {
         assertThrows(IllegalArgumentException.class, () -> account.deposit(-50));
         assertThrows(IllegalArgumentException.class, () -> account.deposit(0));
 
-        assertEquals(0.0, account.getBalance(), 0.001);
+        assertEquals(0.0, account.getBalance());
     }
 
     @Test
@@ -41,7 +41,7 @@ public class BankAccountTest {
         account.deposit(100);
         account.withdraw(30);
 
-        assertEquals(70.0, account.getBalance(), 0.001);
+        assertEquals(70.0, account.getBalance());
     }
 
     @Test
@@ -52,7 +52,7 @@ public class BankAccountTest {
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(-30));
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(0));
 
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
     }
 
     @Test
@@ -79,7 +79,7 @@ public class BankAccountTest {
     public void testSetThreshold() {
         account.setThreshold(50);
 
-        assertEquals(50.0, account.getThreshold(), 0.001);
+        assertEquals(50.0, account.getThreshold());
     }
 
     @Test
@@ -107,35 +107,37 @@ public class BankAccountTest {
     }
 
     @Test
-    public void testNewAccountIsNotFrozen() {
+    public void testNewAccountStatus() {
         assertFalse(account.isFrozen());
+        assertFalse(account.isJoint());
     }
 
     @Test
     public void testFrozenAccountCannotWithdraw() {
         account.deposit(100);
-        account.freezeAccount();
+        account.setFrozen(true);
 
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(30));
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
     }
 
     @Test
     public void testFrozenAccountCanDeposit() {
-        account.freezeAccount();
+        account.setFrozen(true);
         account.deposit(100);
 
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
         assertTrue(account.isFrozen());
     }
 
     @Test
     public void testUnfrozenAccountCanWithdraw() {
         account.deposit(100);
-        account.freezeAccount();
-        account.unfreezeAccount();
+        account.setFrozen(true);
+        account.setFrozen(false);
         account.withdraw(30);
 
-        assertEquals(70.0, account.getBalance(), 0.001);
+        assertFalse(account.isFrozen());
+        assertEquals(70.0, account.getBalance());
     }
 }

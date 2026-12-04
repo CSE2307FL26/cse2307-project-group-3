@@ -37,9 +37,17 @@ public class BankTest {
 
     @Test
     public void testCustomerLogin() {
-        assertSame(customer, bank.authenticateCustomer("jdoe1001", "password123"));
+        Customer loggedInCustomer = bank.authenticateCustomer("jdoe1001", "password123");
+
+        assertEquals(customer, loggedInCustomer);
         assertNull(bank.authenticateCustomer("jdoe1001", "wrongPassword"));
         assertNull(bank.authenticateCustomer("wrongUsername", "password123"));
+    }
+
+    @Test
+    public void testFindCustomerByUsername() {
+        assertEquals(customer, bank.findCustomerByUsername("jdoe1001"));
+        assertNull(bank.findCustomerByUsername("nonexistent"));
     }
 
     @Test
@@ -47,13 +55,12 @@ public class BankTest {
         bank.authenticateAdminLogin("admin123");
         int numberOfCustomers = bank.getNumberOfCustomers();
 
-        Customer newCustomer = bank.addCustomer(
-                "Jane Doe", "janedoe1002", "password456");
+        Customer newCustomer = bank.addCustomer("Jane Doe", "janedoe1002", "password456");
 
         assertNotNull(newCustomer);
-        assertEquals("Jane Doe", newCustomer.getCustomerName());
-        assertEquals(1, newCustomer.getNumberOfAccounts());
         assertEquals(numberOfCustomers + 1, bank.getNumberOfCustomers());
+        assertEquals(1, newCustomer.getNumberOfAccounts());
+        assertEquals(newCustomer, bank.authenticateCustomer("janedoe1002", "password456"));
     }
 
     @Test
@@ -74,18 +81,6 @@ public class BankTest {
     }
 
     @Test
-    public void testNewCustomerCanLogin() {
-        bank.authenticateAdminLogin("admin123");
-
-        Customer newCustomer = bank.addCustomer(
-                "Jane Doe", "janedoe1002", "password456");
-
-        assertNotNull(newCustomer);
-        assertSame(newCustomer,
-                bank.authenticateCustomer("janedoe1002", "password456"));
-    }
-
-    @Test
     public void testAdminCanViewCustomers() {
         bank.authenticateAdminLogin("admin123");
 
@@ -103,7 +98,7 @@ public class BankTest {
         bank.authenticateAdminLogin("admin123");
 
         assertTrue(bank.collectFees(accountNumber, 10));
-        assertEquals(90.0, account.getBalance(), 0.001);
+        assertEquals(90.0, account.getBalance());
     }
 
     @Test
@@ -114,7 +109,7 @@ public class BankTest {
         assertFalse(bank.collectFees(accountNumber, -10));
         assertFalse(bank.collectFees(accountNumber, 150));
         assertFalse(bank.collectFees("9999", 10));
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
     }
 
     @Test
@@ -123,7 +118,7 @@ public class BankTest {
         bank.authenticateAdminLogin("admin123");
 
         assertTrue(bank.depositInterest(accountNumber, 10));
-        assertEquals(110.0, account.getBalance(), 0.001);
+        assertEquals(110.0, account.getBalance());
     }
 
     @Test
@@ -133,16 +128,16 @@ public class BankTest {
 
         assertFalse(bank.depositInterest(accountNumber, -10));
         assertFalse(bank.depositInterest("9999", 10));
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
     }
 
     @Test
-    public void testNonAdminCannotCollectFeesOrInterest() {
+    public void testNonAdminCannotCollectFeesOrDepositInterest() {
         account.deposit(100);
 
         assertFalse(bank.collectFees(accountNumber, 10));
         assertFalse(bank.depositInterest(accountNumber, 10));
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
     }
 
     @Test
@@ -153,30 +148,32 @@ public class BankTest {
 
         assertFalse(bank.collectFees(accountNumber, 10));
         assertFalse(bank.depositInterest(accountNumber, 10));
-        assertFalse(bank.freezeAccount(accountNumber));
+        assertFalse(bank.setAccountFrozen(accountNumber, true));
         assertNull(bank.getCustomers());
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
     }
 
     @Test
     public void testAdminCanFreezeAndUnfreezeAccount() {
         bank.authenticateAdminLogin("admin123");
 
-        assertTrue(bank.freezeAccount(accountNumber));
+        assertTrue(bank.setAccountFrozen(accountNumber, true));
         assertTrue(account.isFrozen());
-        assertTrue(bank.unfreezeAccount(accountNumber));
+
+        assertTrue(bank.setAccountFrozen(accountNumber, false));
         assertFalse(account.isFrozen());
     }
 
     @Test
     public void testNonAdminCannotFreezeOrUnfreezeAccount() {
-        assertFalse(bank.freezeAccount(accountNumber));
+        assertFalse(bank.setAccountFrozen(accountNumber, true));
+        assertFalse(account.isFrozen());
 
         bank.authenticateAdminLogin("admin123");
-        bank.freezeAccount(accountNumber);
+        bank.setAccountFrozen(accountNumber, true);
         bank.logoutAdmin();
 
-        assertFalse(bank.unfreezeAccount(accountNumber));
+        assertFalse(bank.setAccountFrozen(accountNumber, false));
         assertTrue(account.isFrozen());
     }
 
@@ -184,32 +181,9 @@ public class BankTest {
     public void testCannotCollectFeesFromFrozenAccount() {
         account.deposit(100);
         bank.authenticateAdminLogin("admin123");
-        bank.freezeAccount(accountNumber);
+        bank.setAccountFrozen(accountNumber, true);
 
         assertFalse(bank.collectFees(accountNumber, 10));
-        assertEquals(100.0, account.getBalance(), 0.001);
-    }
-
-    @Test
-    public void testCreateJointAccount() {
-        Customer otherCustomer = new Customer(
-                "Jane Doe", "janedoe1002", "password456");
-
-        bank.registerExistingCustomer(otherCustomer);
-        String jointNumber = bank.createJointAccount(customer, "janedoe1002");
-
-        assertNotNull(jointNumber);
-        assertTrue(customer.ownsAccount(jointNumber));
-        assertTrue(otherCustomer.ownsAccount(jointNumber));
-        assertTrue(bank.isJointAccount(jointNumber));
-    }
-
-    @Test
-    public void testCannotCreateInvalidJointAccount() {
-        int numberOfAccounts = customer.getNumberOfAccounts();
-
-        assertNull(bank.createJointAccount(customer, "nonexistent"));
-        assertNull(bank.createJointAccount(customer, "jdoe1001"));
-        assertEquals(numberOfAccounts, customer.getNumberOfAccounts());
+        assertEquals(100.0, account.getBalance());
     }
 }

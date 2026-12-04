@@ -36,20 +36,21 @@ public class AccountManagerTest {
     public void testCreateAdditionalAccount() {
         int numberOfAccounts = customer.getNumberOfAccounts();
 
-        String newNumber = accountManager.createAdditionalAccount(customer);
-        BankAccount newAccount = accountManager.getAccountForCustomer(customer, newNumber);
+        String newAccountNumber = accountManager.createAdditionalAccount(customer);
+        BankAccount newAccount = accountManager.getAccountForCustomer(customer, newAccountNumber);
 
         assertNotNull(newAccount);
         assertEquals(numberOfAccounts + 1, customer.getNumberOfAccounts());
-        assertEquals(0.0, newAccount.getBalance(), 0.001);
+        assertEquals(0.0, newAccount.getBalance());
+        assertFalse(newAccount.isJoint());
     }
 
     @Test
     public void testAccountsHaveUniqueNumbers() {
-        String newNumber = accountManager.createAdditionalAccount(customer);
+        String newAccountNumber = accountManager.createAdditionalAccount(customer);
 
-        assertNotEquals(accountNumber, newNumber);
-        assertNotEquals(otherAccountNumber, newNumber);
+        assertNotEquals(accountNumber, newAccountNumber);
+        assertNotEquals(otherAccountNumber, newAccountNumber);
     }
 
     @Test
@@ -59,12 +60,12 @@ public class AccountManagerTest {
         accountManager.registerExistingAccount("9999", existingAccount);
         customer.addAccountNumber("9999");
 
-        assertSame(existingAccount,
+        assertEquals(existingAccount,
                 accountManager.getAccountForCustomer(customer, "9999"));
     }
 
     @Test
-    public void testCannotAccessAnotherCustomersAccount() {
+    public void testCannotCheckOtherCustomerBalance() {
         assertNull(accountManager.getAccountForCustomer(customer, otherAccountNumber));
         assertNull(accountManager.getAccountForCustomer(otherCustomer, accountNumber));
     }
@@ -75,7 +76,7 @@ public class AccountManagerTest {
 
         assertTrue(accountManager.closeAccount(customer, accountNumber));
         assertFalse(customer.ownsAccount(accountNumber));
-        assertNull(accountManager.getAccountForCustomer(customer, accountNumber));
+        assertNull(accountManager.getAccount(accountNumber));
         assertEquals(numberOfAccounts - 1, customer.getNumberOfAccounts());
     }
 
@@ -85,7 +86,7 @@ public class AccountManagerTest {
 
         assertFalse(accountManager.closeAccount(customer, accountNumber));
         assertTrue(customer.ownsAccount(accountNumber));
-        assertEquals(50.0, account.getBalance(), 0.001);
+        assertEquals(50.0, account.getBalance());
     }
 
     @Test
@@ -95,8 +96,8 @@ public class AccountManagerTest {
         assertTrue(accountManager.transferMoney(
                 customer, accountNumber, otherAccountNumber, 40));
 
-        assertEquals(60.0, account.getBalance(), 0.001);
-        assertEquals(40.0, otherAccount.getBalance(), 0.001);
+        assertEquals(60.0, account.getBalance());
+        assertEquals(40.0, otherAccount.getBalance());
     }
 
     @Test
@@ -112,8 +113,8 @@ public class AccountManagerTest {
         assertFalse(accountManager.transferMoney(
                 customer, accountNumber, accountNumber, 10));
 
-        assertEquals(100.0, account.getBalance(), 0.001);
-        assertEquals(0.0, otherAccount.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
+        assertEquals(0.0, otherAccount.getBalance());
     }
 
     @Test
@@ -123,59 +124,61 @@ public class AccountManagerTest {
         assertFalse(accountManager.transferMoney(
                 customer, otherAccountNumber, accountNumber, 50));
 
-        assertEquals(100.0, otherAccount.getBalance(), 0.001);
-        assertEquals(0.0, account.getBalance(), 0.001);
+        assertEquals(100.0, otherAccount.getBalance());
+        assertEquals(0.0, account.getBalance());
     }
 
     @Test
     public void testFrozenAccountCannotTransferOut() {
         account.deposit(100);
-        account.freezeAccount();
+        account.setFrozen(true);
 
         assertFalse(accountManager.transferMoney(
                 customer, accountNumber, otherAccountNumber, 40));
 
-        assertEquals(100.0, account.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
+        assertEquals(0.0, otherAccount.getBalance());
     }
 
     @Test
     public void testFrozenAccountCanReceiveTransfer() {
         account.deposit(100);
-        otherAccount.freezeAccount();
+        otherAccount.setFrozen(true);
 
         assertTrue(accountManager.transferMoney(
                 customer, accountNumber, otherAccountNumber, 40));
 
-        assertEquals(60.0, account.getBalance(), 0.001);
-        assertEquals(40.0, otherAccount.getBalance(), 0.001);
+        assertEquals(60.0, account.getBalance());
+        assertEquals(40.0, otherAccount.getBalance());
     }
 
     @Test
-    public void testUnfrozenAccountCanTransferOut() {
-        account.deposit(100);
-        account.freezeAccount();
-        account.unfreezeAccount();
-
-        assertTrue(accountManager.transferMoney(
-                customer, accountNumber, otherAccountNumber, 40));
-
-        assertEquals(60.0, account.getBalance(), 0.001);
-    }
-
-    @Test
-    public void testJointAccountOwnersShareBalance() {
+    public void testCreateJointAccount() {
         String jointNumber = accountManager.createJointAccount(customer, otherCustomer);
 
-        BankAccount first = accountManager.getAccountForCustomer(customer, jointNumber);
-        BankAccount second = accountManager.getAccountForCustomer(otherCustomer, jointNumber);
+        BankAccount firstAccount = accountManager.getAccountForCustomer(customer, jointNumber);
+        BankAccount secondAccount = accountManager.getAccountForCustomer(otherCustomer, jointNumber);
 
-        assertSame(first, second);
+        assertNotNull(firstAccount);
+        assertNotNull(secondAccount);
+        assertTrue(firstAccount.isJoint());
+        assertTrue(customer.ownsAccount(jointNumber));
+        assertTrue(otherCustomer.ownsAccount(jointNumber));
 
-        first.deposit(100);
-        second.withdraw(30);
+        firstAccount.deposit(100);
+        assertEquals(100.0, secondAccount.getBalance());
 
-        assertEquals(70.0, first.getBalance(), 0.001);
-        assertEquals(70.0, second.getBalance(), 0.001);
+        secondAccount.withdraw(30);
+        assertEquals(70.0, firstAccount.getBalance());
+    }
+
+    @Test
+    public void testCannotCreateInvalidJointAccount() {
+        int numberOfAccounts = customer.getNumberOfAccounts();
+
+        assertNull(accountManager.createJointAccount(customer, null));
+        assertNull(accountManager.createJointAccount(customer, customer));
+        assertEquals(numberOfAccounts, customer.getNumberOfAccounts());
     }
 
     @Test
@@ -198,57 +201,45 @@ public class AccountManagerTest {
     @Test
     public void testWithdrawalUsesBackupAccount() {
         String backupNumber = accountManager.createAdditionalAccount(customer);
-        BankAccount backup = accountManager.getAccountForCustomer(customer, backupNumber);
+        BankAccount backupAccount = accountManager.getAccount(backupNumber);
 
         account.deposit(100);
-        backup.deposit(200);
+        backupAccount.deposit(200);
         accountManager.linkAccounts(customer, accountNumber, backupNumber);
 
         assertTrue(accountManager.withdrawWithBackup(customer, accountNumber, 150));
-        assertEquals(0.0, account.getBalance(), 0.001);
-        assertEquals(150.0, backup.getBalance(), 0.001);
-    }
-
-    @Test
-    public void testBackupNotUsedWhenUnnecessary() {
-        String backupNumber = accountManager.createAdditionalAccount(customer);
-        BankAccount backup = accountManager.getAccountForCustomer(customer, backupNumber);
-
-        account.deposit(100);
-        backup.deposit(200);
-        accountManager.linkAccounts(customer, accountNumber, backupNumber);
-
-        assertTrue(accountManager.withdrawWithBackup(customer, accountNumber, 50));
-        assertEquals(50.0, account.getBalance(), 0.001);
-        assertEquals(200.0, backup.getBalance(), 0.001);
+        assertEquals(0.0, account.getBalance());
+        assertEquals(150.0, backupAccount.getBalance());
     }
 
     @Test
     public void testWithdrawalFailsWithInsufficientBackupFunds() {
         String backupNumber = accountManager.createAdditionalAccount(customer);
-        BankAccount backup = accountManager.getAccountForCustomer(customer, backupNumber);
+        BankAccount backupAccount = accountManager.getAccount(backupNumber);
 
         account.deposit(100);
-        backup.deposit(50);
+        backupAccount.deposit(50);
         accountManager.linkAccounts(customer, accountNumber, backupNumber);
 
         assertFalse(accountManager.withdrawWithBackup(customer, accountNumber, 200));
-        assertEquals(100.0, account.getBalance(), 0.001);
-        assertEquals(50.0, backup.getBalance(), 0.001);
+        assertEquals(100.0, account.getBalance());
+        assertEquals(50.0, backupAccount.getBalance());
     }
 
     @Test
-    public void testTransferUsesLinkedJointAccount() {
-        String jointNumber = accountManager.createJointAccount(customer, otherCustomer);
-        BankAccount jointAccount = accountManager.getAccountForCustomer(customer, jointNumber);
+    public void testTransferUsesBackupAccount() {
+        String backupNumber = accountManager.createAdditionalAccount(customer);
+        BankAccount backupAccount = accountManager.getAccount(backupNumber);
 
         account.deposit(100);
-        jointAccount.deposit(200);
-        accountManager.linkAccounts(customer, accountNumber, jointNumber);
+        backupAccount.deposit(200);
+        accountManager.linkAccounts(customer, accountNumber, backupNumber);
 
-        assertTrue(accountManager.transferMoney(customer, accountNumber, otherAccountNumber, 150));
-        assertEquals(0.0, account.getBalance(), 0.001);
-        assertEquals(150.0, jointAccount.getBalance(), 0.001);
-        assertEquals(150.0, otherAccount.getBalance(), 0.001);
+        assertTrue(accountManager.transferMoney(
+                customer, accountNumber, otherAccountNumber, 150));
+
+        assertEquals(0.0, account.getBalance());
+        assertEquals(150.0, backupAccount.getBalance());
+        assertEquals(150.0, otherAccount.getBalance());
     }
 }

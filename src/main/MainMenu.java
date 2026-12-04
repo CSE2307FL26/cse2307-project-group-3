@@ -12,11 +12,10 @@ public class MainMenu {
         keyboardInput = new Scanner(System.in);
 
         Customer john = new Customer("John Doe", "jdoe1001", "password123");
-        BankAccount demoAccount = new BankAccount();
+        AccountManager accountManager = bank.getAccountManager();
 
-        bank.getAccountManager().registerExistingAccount("1001", demoAccount);
-        john.addAccountNumber("1001");
         bank.registerExistingCustomer(john);
+        accountManager.createAdditionalAccount(john);
     }
 
     private void displayWelcomeMenu() {
@@ -36,14 +35,17 @@ public class MainMenu {
         }
         System.out.println("Login successful.");
         System.out.println("Welcome, " + customer.getCustomerName() + "!");
-        new CustomerMenu(bank, customer, keyboardInput).run();
+
+        CustomerMenu customerMenu = new CustomerMenu(bank, customer, keyboardInput);
+        customerMenu.run();
     }
 
     private void loginAsAdmin() {
         String password = getInput(keyboardInput, "Enter admin password: ");
 
         if (bank.authenticateAdminLogin(password)) {
-            new AdminMenu(bank, keyboardInput).run();
+            AdminMenu adminMenu = new AdminMenu(bank, keyboardInput);
+            adminMenu.run();
         } else {
             System.out.println("Invalid admin password.");
         }
@@ -57,9 +59,11 @@ public class MainMenu {
     public static int getUserSelection(Scanner keyboardInput, int max) {
         while (true) {
             System.out.print("Please make a selection: ");
+
             if (keyboardInput.hasNextInt()) {
                 int selection = keyboardInput.nextInt();
                 keyboardInput.nextLine();
+
                 if (selection >= 1 && selection <= max) {
                     return selection;
                 }
@@ -73,9 +77,11 @@ public class MainMenu {
     public static double getAmount(Scanner keyboardInput, String prompt) {
         while (true) {
             System.out.print(prompt);
+
             if (keyboardInput.hasNextDouble()) {
                 double amount = keyboardInput.nextDouble();
                 keyboardInput.nextLine();
+
                 if (Double.isFinite(amount)) {
                     return amount;
                 }
@@ -86,25 +92,26 @@ public class MainMenu {
         }
     }
 
-    public static void displayAccounts(Bank bank, Customer customer,
-            String activeAccountNumber) {
+    public static void displayAccounts(AccountManager accountManager, Customer customer, String activeAccountNumber) {
         if (customer.getAccountNumbers().isEmpty()) {
             System.out.println("No accounts found.");
             return;
         }
-        for (String number : customer.getAccountNumbers()) {
-            System.out.println("\tAccount " + number
-                    + getAccountStatus(bank, customer, number, activeAccountNumber));
+        for (String accountNumber : customer.getAccountNumbers()) {
+            String status = getAccountStatus(accountManager, customer,
+                    accountNumber, activeAccountNumber);
+            System.out.println("\tAccount " + accountNumber + status);
         }
     }
 
-    private static String getAccountStatus(Bank bank, Customer customer,
-            String number, String activeAccountNumber) {
-        BankAccount account = bank.getAccountManager()
-                .getAccountForCustomer(customer, number);
-        String backup = customer.getLinkedAccount(number);
-        String status = number.equals(activeAccountNumber) ? " (Selected)" : "";
-        if (bank.isJointAccount(number)) {
+    private static String getAccountStatus(AccountManager accountManager, Customer customer, String accountNumber, String activeAccountNumber) {
+        BankAccount account = accountManager.getAccountForCustomer(customer, accountNumber);
+        String backup = customer.getLinkedAccount(accountNumber);
+        String status = "";
+        if (accountNumber.equals(activeAccountNumber)) {
+            status += " (Selected)";
+        }
+        if (account != null && account.isJoint()) {
             status += " (Joint)";
         }
         if (account != null && account.isFrozen()) {
@@ -123,18 +130,21 @@ public class MainMenu {
         do {
             displayWelcomeMenu();
             selection = getUserSelection(keyboardInput, 3);
-            switch (selection) {
-                case 1 -> loginAsCustomer();
-                case 2 -> loginAsAdmin();
-                case 3 -> System.out.println("Exiting the app...");
+
+            if (selection == 1) {
+                loginAsCustomer();
+            } else if (selection == 2) {
+                loginAsAdmin();
+            } else {
+                System.out.println("Exiting the app...");
             }
             System.out.println();
         } while (selection != 3);
-
         System.out.println("----- Thank you for using the 2307 Bank App! -----");
     }
 
     public static void main(String[] args) {
-        new MainMenu().run();
+        MainMenu bankApp = new MainMenu();
+        bankApp.run();
     }
 }

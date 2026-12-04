@@ -16,8 +16,8 @@ public class Customer {
         this.customerName = customerName;
         this.username = username;
         this.password = password;
-        this.accountNumbers = new HashSet<String>();
-        this.linkedAccounts = new HashMap<String, String>();
+        accountNumbers = new HashSet<String>();
+        linkedAccounts = new HashMap<String, String>();
     }
 
     public void addAccountNumber(String accountNumber) {

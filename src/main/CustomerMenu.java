@@ -33,7 +33,7 @@ public class CustomerMenu {
 
     private void displayOptions() {
         System.out.println("\nYour Accounts:");
-        MainMenu.displayAccounts(bank, customer, activeAccountNumber);
+        MainMenu.displayAccounts(accountManager, customer, activeAccountNumber);
         System.out.println("1. Make a deposit");
         System.out.println("2. Make a withdrawal");
         System.out.println("3. Close an account");
@@ -56,10 +56,10 @@ public class CustomerMenu {
             case 4 -> checkBalance();
             case 5 -> viewTransactionHistory();
             case 6 -> performTransfer();
-            case 7 -> displayNewAccount(accountManager.createAdditionalAccount(customer));
+            case 7 -> createAccount(false);
             case 8 -> setLowBalanceAlert();
             case 9 -> selectAccount();
-            case 10 -> createJointAccount();
+            case 10 -> createAccount(true);
             case 11 -> linkAccount();
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
@@ -71,11 +71,12 @@ public class CustomerMenu {
             return;
         }
         while (true) {
-            MainMenu.displayAccounts(bank, customer, activeAccountNumber);
-            String number = MainMenu.getInput(keyboardInput, "Select an account: ");
-            if (accountManager.getAccountForCustomer(customer, number) != null) {
-                activeAccountNumber = number;
-                System.out.println("Now using account " + number);
+            MainMenu.displayAccounts(accountManager, customer, activeAccountNumber);
+            String accountNumber = MainMenu.getInput(keyboardInput, "Select an account: ");
+
+            if (accountManager.getAccountForCustomer(customer, accountNumber) != null) {
+                activeAccountNumber = accountNumber;
+                System.out.println("Now using account " + accountNumber);
                 return;
             }
             System.out.println("Invalid account number.");
@@ -91,6 +92,16 @@ public class CustomerMenu {
         return account;
     }
 
+    private BankAccount getAccountForWithdrawal() {
+        BankAccount account = getActiveAccount();
+
+        if (account != null && account.isFrozen()) {
+            System.out.println("This account is frozen.");
+            return null;
+        }
+        return account;
+    }
+
     private void performDeposit() {
         BankAccount account = getActiveAccount();
         if (account == null) {
@@ -98,54 +109,58 @@ public class CustomerMenu {
         }
         double amount = MainMenu.getAmount(keyboardInput, "Enter deposit amount: ");
 
-        try {
-            account.deposit(amount);
-            System.out.println("Deposit successful.");
-        } catch (IllegalArgumentException exception) {
-            System.out.println("Deposit could not be completed.");
+        if (amount <= 0) {
+            System.out.println("Amount must be positive.");
+            return;
         }
+        account.deposit(amount);
+        System.out.println("Deposit successful.");
     }
 
     private void performWithdrawal() {
-        BankAccount account = getActiveAccount();
-        if (account == null || account.isFrozen()) {
-            if (account != null) {
-                System.out.println("This account is frozen.");
-            }
+        BankAccount account = getAccountForWithdrawal();
+        if (account == null) {
             return;
         }
         double amount = MainMenu.getAmount(keyboardInput, "Enter withdrawal amount: ");
-        if (amount <= 0 || !confirmLowBalance(account, amount)) {
+        if (!confirmTransaction(account, amount)) {
             return;
         }
         double needed = amount - account.getBalance();
         boolean success = accountManager.withdrawWithBackup(customer, activeAccountNumber, amount);
+
         displayTransactionResult(success, needed, "Withdrawal");
     }
 
     private void performTransfer() {
-        BankAccount account = getActiveAccount();
-        if (account == null || account.isFrozen()) {
-            if (account != null) {
-                System.out.println("This account is frozen.");
-            }
+        BankAccount account = getAccountForWithdrawal();
+        if (account == null) {
             return;
         }
         String receiver = MainMenu.getInput(keyboardInput, "Enter recipient account: ");
         double amount = MainMenu.getAmount(keyboardInput, "Enter transfer amount: ");
-        if (amount <= 0 || !confirmLowBalance(account, amount)) {
+        if (!confirmTransaction(account, amount)) {
             return;
         }
         double needed = amount - account.getBalance();
         boolean success = accountManager.transferMoney(customer, activeAccountNumber, receiver, amount);
+
         displayTransactionResult(success, needed, "Transfer");
     }
 
-    private boolean confirmLowBalance(BankAccount account, double amount) {
+    private boolean confirmTransaction(BankAccount account, double amount) {
+        if (amount <= 0) {
+            System.out.println("Amount must be positive.");
+            return false;
+        }
         if (account.getThreshold() > 0 && account.getBalance() - amount < account.getThreshold()) {
             System.out.printf("Warning: Your balance will fall below $%.2f.%n", account.getThreshold());
+
             String response = MainMenu.getInput(keyboardInput, "Proceed? (Y/N): ");
-            return response.equalsIgnoreCase("Y");
+            if (!response.equalsIgnoreCase("Y")) {
+                System.out.println("Transaction cancelled.");
+                return false;
+            }
         }
         return true;
     }
@@ -182,8 +197,10 @@ public class CustomerMenu {
         System.out.printf("Current balance: $%.2f%n", account.getBalance());
 
         if (account.checkIfBelowThreshold()) {
+            double needed = account.getThreshold() - account.getBalance();
+
             System.out.printf("Warning: Balance below $%.2f.%n", account.getThreshold());
-            System.out.printf("Deposit $%.2f to reach your threshold.%n", account.getThreshold() - account.getBalance());
+            System.out.printf("Deposit $%.2f to reach your threshold.%n", needed);
         }
     }
 
@@ -203,30 +220,32 @@ public class CustomerMenu {
         }
     }
 
-    private void displayNewAccount(String accountNumber) {
+    private void createAccount(boolean joint) {
+        String accountNumber;
+        if (joint) {
+            String username = MainMenu.getInput(keyboardInput, "Enter other owner's username: ");
+            Customer otherCustomer = bank.findCustomerByUsername(username);
+            accountNumber = accountManager.createJointAccount(customer, otherCustomer);
+        } else {
+            accountNumber = accountManager.createAdditionalAccount(customer);
+        }
         if (accountNumber == null) {
             System.out.println("Account could not be created.");
             return;
         }
         System.out.println("Account created successfully: " + accountNumber);
-
         if (activeAccountNumber == null) {
             activeAccountNumber = accountNumber;
         }
-    }
-
-    private void createJointAccount() {
-        String username = MainMenu.getInput(keyboardInput, "Enter other owner's username: ");
-        displayNewAccount(bank.createJointAccount(customer, username));
     }
 
     private void linkAccount() {
         if (getActiveAccount() == null) {
             return;
         }
-        String backup = MainMenu.getInput(keyboardInput, "Enter backup account number: ");
+        String backupNumber = MainMenu.getInput(keyboardInput, "Enter backup account number: ");
 
-        if (accountManager.linkAccounts(customer, activeAccountNumber, backup)) {
+        if (accountManager.linkAccounts(customer, activeAccountNumber, backupNumber)) {
             System.out.println("Backup account linked successfully.");
         } else {
             System.out.println("Please select another account that you own.");
@@ -254,8 +273,9 @@ public class CustomerMenu {
     }
 
     private void setThresholdForAllAccounts(double threshold) {
-        for (String number : customer.getAccountNumbers()) {
-            BankAccount account = accountManager.getAccountForCustomer(customer, number);
+        for (String accountNumber : customer.getAccountNumbers()) {
+            BankAccount account = accountManager.getAccountForCustomer(customer, accountNumber);
+
             if (account != null) {
                 account.setThreshold(threshold);
             }

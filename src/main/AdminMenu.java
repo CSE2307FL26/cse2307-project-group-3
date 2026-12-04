@@ -1,7 +1,7 @@
 package main;
 
 import java.util.Scanner;
-import java.util.List;
+import java.util.ArrayList;
 
 public class AdminMenu {
 
@@ -41,34 +41,29 @@ public class AdminMenu {
 
     private void processInput(int selection) {
         switch (selection) {
-            case 1 -> adminInterestDeposit();
-            case 2 -> adminFeeCollection();
+            case 1 -> adjustBalance(true);
+            case 2 -> adjustBalance(false);
             case 3 -> adminAddCustomer();
             case 4 -> adminViewCustomers();
-            case 5 -> adminFreezeAccount();
-            case 6 -> adminUnfreezeAccount();
+            case 5 -> changeFrozenStatus(true);
+            case 6 -> changeFrozenStatus(false);
         }
     }
 
-    private void adminInterestDeposit() {
-        String number = MainMenu.getInput(keyboardInput, "Enter account number: ");
-        double amount = MainMenu.getAmount(keyboardInput, "Enter interest amount: ");
+    private void adjustBalance(boolean interest) {
+        String accountNumber = MainMenu.getInput(keyboardInput, "Enter account number: ");
+        double amount = MainMenu.getAmount(keyboardInput, "Enter amount: ");
+        boolean success;
 
-        if (bank.depositInterest(number, amount)) {
-            System.out.println("Interest deposited successfully.");
+        if (interest) {
+            success = bank.depositInterest(accountNumber, amount);
         } else {
-            System.out.println("Failed to deposit interest.");
+            success = bank.collectFees(accountNumber, amount);
         }
-    }
-
-    private void adminFeeCollection() {
-        String number = MainMenu.getInput(keyboardInput, "Enter account number: ");
-        double amount = MainMenu.getAmount(keyboardInput, "Enter fee amount: ");
-
-        if (bank.collectFees(number, amount)) {
-            System.out.println("Fees collected successfully.");
+        if (success) {
+            System.out.println("Transaction successful.");
         } else {
-            System.out.println("Failed to collect fees.");
+            System.out.println("Transaction could not be completed.");
         }
     }
 
@@ -81,44 +76,42 @@ public class AdminMenu {
 
         if (customer != null) {
             System.out.println("Customer added successfully.");
-            System.out.println("Account number: " + customer.getAccountNumbers().iterator().next());
+
+            for (String accountNumber : customer.getAccountNumbers()) {
+                System.out.println("Account number: " + accountNumber);
+            }
         } else {
             System.out.println("Failed to add customer.");
         }
     }
 
     private void adminViewCustomers() {
-        List<Customer> customers = bank.getCustomers();
+        ArrayList<Customer> customers = bank.getCustomers();
 
         if (customers == null || customers.isEmpty()) {
             System.out.println("No customers available.");
             return;
         }
+        AccountManager accountManager = bank.getAccountManager();
         System.out.println("Registered Customers:");
 
         for (Customer customer : customers) {
             System.out.println("Customer: " + customer.getCustomerName());
-            MainMenu.displayAccounts(bank, customer, null);
+            MainMenu.displayAccounts(accountManager, customer, null);
         }
     }
 
-    private void adminFreezeAccount() {
-        String number = MainMenu.getInput(keyboardInput, "Enter account number to freeze: ");
+    private void changeFrozenStatus(boolean frozen) {
+        String accountNumber = MainMenu.getInput(keyboardInput, "Enter account number: ");
 
-        if (bank.freezeAccount(number)) {
-            System.out.println("Account frozen successfully.");
-        } else {
-            System.out.println("Failed to freeze account.");
+        if (!bank.setAccountFrozen(accountNumber, frozen)) {
+            System.out.println("Account status could not be changed.");
+            return;
         }
-    }
-
-    private void adminUnfreezeAccount() {
-        String number = MainMenu.getInput(keyboardInput, "Enter account number to unfreeze: ");
-
-        if (bank.unfreezeAccount(number)) {
-            System.out.println("Account unfrozen successfully.");
+        if (frozen) {
+            System.out.println("Account " + accountNumber + " has been frozen.");
         } else {
-            System.out.println("Failed to unfreeze account.");
+            System.out.println("Account " + accountNumber + " has been unfrozen.");
         }
     }
 }

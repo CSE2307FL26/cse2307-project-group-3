@@ -8,12 +8,14 @@ public class BankAccount {
     private final ArrayList<String> transactionHistory;
     private double threshold;
     private boolean frozen;
+    private boolean joint;
 
     public BankAccount() {
         this.balance = 0;
         this.transactionHistory = new ArrayList<String>();
         this.threshold = 0;
         this.frozen = false;
+        this.joint = false;
     }
 
     public void deposit(double amount) {
@@ -44,6 +46,7 @@ public class BankAccount {
         if (!Double.isFinite(threshold) || threshold < 0) {
             throw new IllegalArgumentException();
         }
+
         this.threshold = threshold;
     }
 
@@ -59,11 +62,15 @@ public class BankAccount {
         return frozen;
     }
 
-    public void freezeAccount() {
-        frozen = true;
+    public void setFrozen(boolean frozen) {
+        this.frozen = frozen;
     }
 
-    public void unfreezeAccount() {
-        frozen = false;
+    public boolean isJoint() {
+        return joint;
+    }
+
+    public void setJoint(boolean joint) {
+        this.joint = joint;
     }
 }

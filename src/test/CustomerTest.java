@@ -1,31 +1,50 @@
 package test;
 
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import main.Customer;
 
 public class CustomerTest {
 
+    private Customer customer;
+
+    @BeforeEach
+    public void setup() {
+        customer = new Customer("John Doe", "jdoe1001", "password123");
+    }
+
     @Test
-    public void testCustomerOwnsAccount() {
-        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
+    public void testCustomerInformation() {
+        assertEquals("John Doe", customer.getCustomerName());
+        assertEquals("jdoe1001", customer.getUsername());
+    }
+
+    @Test
+    public void testAddAccount() {
+        int numberOfAccounts = customer.getNumberOfAccounts();
+
         customer.addAccountNumber("1001");
 
         assertTrue(customer.ownsAccount("1001"));
+        assertEquals(numberOfAccounts + 1, customer.getNumberOfAccounts());
     }
 
     @Test
     public void testRemoveAccount() {
-        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
         customer.addAccountNumber("1001");
+        int numberOfAccounts = customer.getNumberOfAccounts();
+
         customer.removeAccountNumber("1001");
 
         assertFalse(customer.ownsAccount("1001"));
+        assertEquals(numberOfAccounts - 1, customer.getNumberOfAccounts());
     }
 
     @Test
     public void testGetAccountNumbers() {
-        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
         customer.addAccountNumber("1001");
         customer.addAccountNumber("1002");
 
@@ -34,23 +53,25 @@ public class CustomerTest {
     }
 
     @Test
-    public void testCorrectCustomerLogin() {
-        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
-        
+    public void testCorrectLogin() {
         assertTrue(customer.authenticate("jdoe1001", "password123"));
     }
 
     @Test
-    public void testIncorrectCustomerPassword() {
-        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
-
-        assertFalse(customer.authenticate("jdoe1001", "wrongpassword"));
+    public void testIncorrectLogin() {
+        assertFalse(customer.authenticate("jdoe1001", "wrongPassword"));
+        assertFalse(customer.authenticate("wrongUsername", "password123"));
     }
 
     @Test
-    public void testIncorrectCustomerUsername() {
-        Customer customer = new Customer("John Doe", "jdoe1001", "password123");
+    public void testLinkedAccount() {
+        customer.linkAccount("1001", "1002");
 
-        assertFalse(customer.authenticate("wronguser", "password123"));
+        assertEquals("1002", customer.getLinkedAccount("1001"));
+    }
+
+    @Test
+    public void testAccountWithoutBackup() {
+        assertNull(customer.getLinkedAccount("1001"));
     }
 }

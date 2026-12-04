@@ -34,19 +34,15 @@ public class Bank {
     }
 
     public Customer authenticateCustomer(String username, String password) {
-        for (Customer customer : customers) {
-            if (customer.authenticate(username, password)) {
-                return customer;
-            }
+        Customer customer = findCustomerByUsername(username);
+
+        if (customer != null && customer.authenticate(username, password)) {
+            return customer;
         }
         return null;
     }
 
-    public boolean usernameExists(String username) {
-        return findCustomerByUsername(username) != null;
-    }
-
-    private Customer findCustomerByUsername(String username) {
+    public Customer findCustomerByUsername(String username) {
         for (Customer customer : customers) {
             if (customer.getUsername().equals(username)) {
                 return customer;
@@ -56,13 +52,14 @@ public class Bank {
     }
 
     public Customer addCustomer(String customerName, String username, String password) {
-        if (!adminLoggedIn || customerName.trim().isEmpty()
-                || username.trim().isEmpty() || password.isEmpty()
-                || usernameExists(username)) {
+        if (!adminLoggedIn || customerName.trim().isEmpty() || username.trim().isEmpty() || password.isEmpty()) {
+            return null;
+        }
+        if (findCustomerByUsername(username) != null) {
             return null;
         }
         Customer customer = new Customer(customerName, username, password);
-        customers.add(customer);
+        registerExistingCustomer(customer);
         accountManager.createAdditionalAccount(customer);
 
         return customer;
@@ -79,57 +76,38 @@ public class Bank {
         return new ArrayList<Customer>(customers);
     }
 
-    public boolean collectFees(String accountNumber, double feeAmount) {
+    public boolean collectFees(String accountNumber, double amount) {
+        BankAccount account = accountManager.getAccount(accountNumber);
+
+        if (!adminLoggedIn || account == null) {
+            return false;
+        }
+        if (!Double.isFinite(amount) || amount <= 0
+                || amount > account.getBalance() || account.isFrozen()) {
+            return false;
+        }
+        account.withdraw(amount);
+        return true;
+    }
+
+    public boolean depositInterest(String accountNumber, double amount) {
         BankAccount account = accountManager.getAccount(accountNumber);
 
         if (!adminLoggedIn || account == null
-                || !Double.isFinite(feeAmount) || feeAmount <= 0
-                || feeAmount > account.getBalance() || account.isFrozen()) {
+                || !Double.isFinite(amount) || amount <= 0) {
             return false;
         }
-        account.withdraw(feeAmount);
+        account.deposit(amount);
         return true;
     }
 
-    public boolean depositInterest(String accountNumber, double interestAmount) {
+    public boolean setAccountFrozen(String accountNumber, boolean frozen) {
         BankAccount account = accountManager.getAccount(accountNumber);
 
-        if (!adminLoggedIn || account == null || !Double.isFinite(interestAmount) || interestAmount <= 0) {
+        if (!adminLoggedIn || account == null || account.isFrozen() == frozen) {
             return false;
         }
-        account.deposit(interestAmount);
+        account.setFrozen(frozen);
         return true;
-    }
-
-    public boolean freezeAccount(String accountNumber) {
-        BankAccount account = accountManager.getAccount(accountNumber);
-
-        if (!adminLoggedIn || account == null || account.isFrozen()) {
-            return false;
-        }
-        account.freezeAccount();
-        return true;
-    }
-
-    public boolean unfreezeAccount(String accountNumber) {
-        BankAccount account = accountManager.getAccount(accountNumber);
-
-        if (!adminLoggedIn || account == null || !account.isFrozen()) {
-            return false;
-        }
-        account.unfreezeAccount();
-        return true;
-    }
-
-    public String createJointAccount(Customer customer, String otherUsername) {
-        if (!customers.contains(customer)) {
-            return null;
-        }
-        Customer otherCustomer = findCustomerByUsername(otherUsername);
-        return accountManager.createJointAccount(customer, otherCustomer);
-    }
-
-    public boolean isJointAccount(String accountNumber) {
-        return accountManager.isJointAccount(accountNumber, customers);
     }
 }

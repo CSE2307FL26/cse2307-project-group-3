@@ -1,7 +1,6 @@
 package main;
 
 import java.util.HashMap;
-import java.util.List;
 
 public class AccountManager {
 
@@ -32,8 +31,11 @@ public class AccountManager {
         while (accounts.containsKey(String.valueOf(nextAccountNumber))) {
             nextAccountNumber++;
         }
-        String accountNumber = String.valueOf(nextAccountNumber++);
-        accounts.put(accountNumber, new BankAccount());
+        String accountNumber = String.valueOf(nextAccountNumber);
+        nextAccountNumber++;
+
+        BankAccount account = new BankAccount();
+        registerExistingAccount(accountNumber, account);
         customer.addAccountNumber(accountNumber);
 
         return accountNumber;
@@ -47,6 +49,7 @@ public class AccountManager {
         }
         accounts.remove(accountNumber);
         customer.removeAccountNumber(accountNumber);
+
         return true;
     }
 
@@ -68,30 +71,19 @@ public class AccountManager {
             return null;
         }
         String accountNumber = createAdditionalAccount(customer);
+        BankAccount account = getAccount(accountNumber);
+
         otherCustomer.addAccountNumber(accountNumber);
+        account.setJoint(true);
 
         return accountNumber;
     }
 
-    public boolean isJointAccount(String accountNumber, List<Customer> customers) {
-        if (!accounts.containsKey(accountNumber)) {
-            return false;
-        }
-        int numberOfOwners = 0;
-
-        for (Customer customer : customers) {
-            if (customer.ownsAccount(accountNumber)) {
-                numberOfOwners++;
-            }
-        }
-        return numberOfOwners > 1;
-    }
-
     public boolean linkAccounts(Customer customer, String accountNumber, String backupAccountNumber) {
         BankAccount account = getAccountForCustomer(customer, accountNumber);
-        BankAccount backup = getAccountForCustomer(customer, backupAccountNumber);
+        BankAccount backupAccount = getAccountForCustomer(customer, backupAccountNumber);
 
-        if (account == null || backup == null || account == backup) {
+        if (account == null || backupAccount == null || account == backupAccount) {
             return false;
         }
         customer.linkAccount(accountNumber, backupAccountNumber);
@@ -104,10 +96,11 @@ public class AccountManager {
         if (account == null || account.isFrozen() || !Double.isFinite(amount) || amount <= 0) {
             return false;
         }
-        double needed = amount - account.getBalance();
-
-        if (needed > 0 && !useBackupAccount(customer, accountNumber, needed)) {
-            return false;
+        if (amount > account.getBalance()) {
+            double needed = amount - account.getBalance();
+            if (!useBackupAccount(customer, accountNumber, needed)) {
+                return false;
+            }
         }
         account.withdraw(amount);
         return true;
@@ -115,13 +108,15 @@ public class AccountManager {
 
     private boolean useBackupAccount(Customer customer, String accountNumber, double needed) {
         BankAccount account = getAccountForCustomer(customer, accountNumber);
-        BankAccount backup = getAccountForCustomer(customer, customer.getLinkedAccount(accountNumber));
+        String backupNumber = customer.getLinkedAccount(accountNumber);
+        BankAccount backupAccount = getAccountForCustomer(customer, backupNumber);
 
-        if (backup == null || backup == account || backup.isFrozen() || backup.getBalance() < needed) {
+        if (backupAccount == null || backupAccount == account || backupAccount.isFrozen() || backupAccount.getBalance() < needed) {
             return false;
         }
-        backup.withdraw(needed);
+        backupAccount.withdraw(needed);
         account.deposit(needed);
+
         return true;
     }
 }

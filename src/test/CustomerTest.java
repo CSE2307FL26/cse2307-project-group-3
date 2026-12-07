@@ -74,4 +74,30 @@ public class CustomerTest {
     public void testAccountWithoutBackup() {
         assertNull(customer.getLinkedAccount("1001"));
     }
+
+    @Test
+    public void testChangePassword() {
+        customer.changePassword("password123", "newPassword123");
+
+        assertTrue(customer.authenticate("jdoe1001", "newPassword123"));
+    }
+
+    @Test 
+    public void testCannotChangePasswordWithIncorrectPassword() {
+        boolean changed = customer.changePassword("wrongpassword", "newPassword123");
+
+        assertFalse(changed);
+        assertTrue(customer.authenticate("jdoe1001", "password123"));
+        assertFalse(customer.authenticate("jdoe1001", "newPassword123"));
+    }
+
+    @Test 
+    public void testNewPasswordCannotBeEmpty() {
+        boolean changed = customer.changePassword("password123", "");
+
+        assertFalse(changed);
+        assertTrue(customer.authenticate("jdoe1001", "password123"));
+    }
+
+    
 }

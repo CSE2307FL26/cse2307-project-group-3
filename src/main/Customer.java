@@ -8,7 +8,7 @@ public class Customer {
 
     private final String customerName;
     private final String username;
-    private final String password;
+    private String password;
     private final Set<String> accountNumbers;
     private final HashMap<String, String> linkedAccounts;
 
@@ -50,6 +50,15 @@ public class Customer {
 
     public boolean authenticate(String username, String password) {
         return this.username.equals(username) && this.password.equals(password);
+    }
+
+    public boolean changePassword(String currentPassword, String newPassword) {
+        if (!password.equals(currentPassword) || newPassword == null || newPassword.isEmpty()) {
+            return false;
+        }
+
+        password = newPassword;
+        return true;
     }
 
     public void linkAccount(String accountNumber, String backupAccountNumber) {

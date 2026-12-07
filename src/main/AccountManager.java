@@ -59,10 +59,11 @@ public class AccountManager {
         if (receiver == null || senderAccount.equals(receiverAccount)) {
             return false;
         }
-        if (!withdrawWithBackup(customer, senderAccount, amount)) {
+        if (!withdrawWithBackup(customer, senderAccount, amount, true)) {
             return false;
         }
-        receiver.deposit(amount);
+
+        receiver.transferIn(amount);
         return true;
     }
 
@@ -91,18 +92,30 @@ public class AccountManager {
     }
 
     public boolean withdrawWithBackup(Customer customer, String accountNumber, double amount) {
+        return withdrawWithBackup(customer, accountNumber, amount, false);
+    }
+
+    public boolean withdrawWithBackup(Customer customer, String accountNumber, double amount, boolean isTransfer) {
         BankAccount account = getAccountForCustomer(customer, accountNumber);
 
         if (account == null || account.isFrozen() || !Double.isFinite(amount) || amount <= 0) {
-            return false;
+            return false;   
         }
+
         if (amount > account.getBalance()) {
             double needed = amount - account.getBalance();
             if (!useBackupAccount(customer, accountNumber, needed)) {
                 return false;
             }
         }
-        account.withdraw(amount);
+
+        if (isTransfer) {
+            account.transferOut(amount);
+        }
+        else {
+            account.withdraw(amount);
+        }
+
         return true;
     }
 
@@ -114,8 +127,8 @@ public class AccountManager {
         if (backupAccount == null || backupAccount == account || backupAccount.isFrozen() || backupAccount.getBalance() < needed) {
             return false;
         }
-        backupAccount.withdraw(needed);
-        account.deposit(needed);
+        backupAccount.transferOut(needed);
+        account.transferIn(needed);
 
         return true;
     }

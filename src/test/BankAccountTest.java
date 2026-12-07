@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
 
 import main.BankAccount;
 
@@ -75,6 +76,33 @@ public class BankAccountTest {
         assertEquals("Withdrawal: $25.50", account.getTransactionHistory().get(1));
     }
 
+    @Test 
+    public void testFilterDepositTransactions() {
+        account.deposit(100);
+        account.withdraw(30);
+        account.deposit(50);
+
+        ArrayList<String> deposits = account.getTransactionHistoryByType("Deposit");
+
+        assertEquals(2, deposits.size());
+        assertEquals("Deposit: $100.00", deposits.get(0));
+        assertEquals("Deposit: $50.00", deposits.get(1));
+    }
+
+    @Test 
+    public void testFilterWithdrawalTransactions() {
+        account.deposit(100);
+        account.withdraw(30);
+        account.deposit(50);
+        account.withdraw(20);
+
+        ArrayList<String> withdrawals = account.getTransactionHistoryByType("Withdrawal");
+
+        assertEquals(2, withdrawals.size());
+        assertEquals("Withdrawal: $30.00", withdrawals.get(0));
+        assertEquals("Withdrawal: $20.00", withdrawals.get(1));
+    }
+    
     @Test
     public void testSetThreshold() {
         account.setThreshold(50);

@@ -100,6 +100,18 @@ public class AccountManagerTest {
         assertEquals(40.0, otherAccount.getBalance());
     }
 
+    @Test 
+    public void testTransferTransactionHistory() {
+        account.deposit(100);
+
+        assertTrue(accountManager.transferMoney(customer, accountNumber, otherAccountNumber, 40));
+        assertEquals(1, account.getTransactionHistoryByType("Transfer").size());
+        assertEquals(1, otherAccount.getTransactionHistoryByType("Transfer").size());
+        assertTrue(account.getTransactionHistoryByType("Withdrawal").isEmpty());
+        assertTrue(otherAccount.getTransactionHistoryByType("Deposit").isEmpty());
+
+    }
+
     @Test
     public void testInvalidTransfers() {
         account.deposit(100);

@@ -211,12 +211,30 @@ public class CustomerMenu {
         if (account == null) {
             return;
         }
-        ArrayList<String> history = account.getTransactionHistory();
+
+        System.out.println("Filter transaction history:");
+        System.out.println("1. All transactions");
+        System.out.println("2. Deposits");
+        System.out.println("3. Withdrawals");
+        System.out.println("4. Transfers");
+
+        int selection = MainMenu.getUserSelection(keyboardInput, 4);
+        ArrayList<String> history;
+
+        switch (selection) {
+            case 2 -> history = account.getTransactionHistoryByType("Deposit");
+            case 3 -> history = account.getTransactionHistoryByType("Withdrawal");
+            case 4 -> history = account.getTransactionHistoryByType("Transfer");
+            default -> history = account.getTransactionHistory();
+        }
+
         System.out.println("Transaction History for Account " + activeAccountNumber);
 
         if (history.isEmpty()) {
-            System.out.println("No transactions recorded.");
+            System.out.println("No transactions found.");
+            return;
         }
+
         for (String transaction : history) {
             System.out.println(transaction);
         }

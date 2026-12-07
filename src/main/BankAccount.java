@@ -38,8 +38,42 @@ public class BankAccount {
         transactionHistory.add(String.format("Withdrawal: $%.2f", amount));
     }
 
+    public void transferOut(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0 || amount > balance || frozen) {
+            throw new IllegalArgumentException();
+        }
+
+        balance -= amount;
+        transactionHistory.add(String.format("Transfer: Sent $%.2f", amount));
+    }
+
+    public void transferIn(double amount) {
+        if (!Double.isFinite(amount) || amount <=0) {
+            throw new IllegalArgumentException();
+        }
+
+        balance += amount;
+        transactionHistory.add(String.format("Transfer: Received $%.2f", amount));
+    }
+    
     public ArrayList<String> getTransactionHistory() {
         return new ArrayList<String>(transactionHistory);
+    }
+
+    public ArrayList<String> getTransactionHistoryByType(String type) {
+        ArrayList<String> filteredHistory = new ArrayList<String>();
+
+        if (type == null) {
+            return filteredHistory;
+        }
+
+        for (String transaction : transactionHistory) {
+            if (transaction.startsWith(type + ":")) {
+                filteredHistory.add(transaction);
+            }
+        }
+
+        return filteredHistory;
     }
 
     public void setThreshold(double threshold) {

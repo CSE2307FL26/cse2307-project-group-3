@@ -5,7 +5,7 @@ import java.util.ArrayList;
 
 public class CustomerMenu {
 
-    private static final int LOGOUT_SELECTION = 12;
+    private static final int LOGOUT_SELECTION = 13;
 
     private final Bank bank;
     private final AccountManager accountManager;
@@ -45,7 +45,8 @@ public class CustomerMenu {
         System.out.println("9. Switch account");
         System.out.println("10. Create joint account");
         System.out.println("11. Link account");
-        System.out.println("12. Log out");
+        System.out.println("12. Change password");
+        System.out.println("13. Log out");
     }
 
     private void processInput(int selection) {
@@ -61,6 +62,7 @@ public class CustomerMenu {
             case 9 -> selectAccount();
             case 10 -> createAccount(true);
             case 11 -> linkAccount();
+            case 12 -> changePassword();
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
     }
@@ -217,6 +219,24 @@ public class CustomerMenu {
         }
         for (String transaction : history) {
             System.out.println(transaction);
+        }
+    }
+
+    private void changePassword() {
+        String currentPassword = MainMenu.getInput(keyboardInput, "Enter current password: ");
+        String newPassword = MainMenu.getInput(keyboardInput, "Enter new password: ");
+
+        if (newPassword.isBlank()) {
+            System.out.println("New password cannot be empty or contain only spaces.");
+            return;
+        }
+
+        boolean changed = customer.changePassword(currentPassword, newPassword);
+
+        if (changed) {
+            System.out.println("Password changed successfully.");
+        } else {
+            System.out.println("Incorrect current password.");
         }
     }
 

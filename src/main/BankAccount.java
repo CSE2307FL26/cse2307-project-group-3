@@ -10,6 +10,7 @@ public class BankAccount {
     private boolean frozen;
     private boolean joint;
     private String currency;
+    private double savingsGoal;
 
     public BankAccount() {
         this.balance = 0;
@@ -18,6 +19,7 @@ public class BankAccount {
         this.frozen = false;
         this.joint = false;
         this.currency = "USD";
+        this.savingsGoal = 0;
     }
 
     public void deposit(double amount) {
@@ -124,17 +126,17 @@ public class BankAccount {
         if (!Double.isFinite(amount) || amount < 0) {
             throw new IllegalArgumentException();
         }
-        this.threshold = amount;
+        this.savingsGoal = amount;
     }
 
     public double getSavingsGoal() {
-        return threshold;
+        return savingsGoal;
     }
 
     public double getSavingsProgress() {
-        if (threshold <= 0) {
+        if (savingsGoal <= 0) {
             return 0;
         }
-        return (balance / threshold) * 100;
+        return (balance / savingsGoal) * 100;
     }
 }

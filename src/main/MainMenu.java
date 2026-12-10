@@ -16,10 +16,6 @@ public class MainMenu {
 
         bank.registerExistingCustomer(john);
         accountManager.createAdditionalAccount(john);
-
-        Customer jane = new Customer("Jane Doe", "janedoe", "password456");
-        accountManager.createAdditionalAccount(jane);
-        bank.registerExistingCustomer(jane);
     }
 
     private void displayWelcomeMenu() {

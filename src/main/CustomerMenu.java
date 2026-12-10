@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Scanner;
 
 public class CustomerMenu {
-
     private static final int LOGOUT_SELECTION = 15;
 
     private final Bank bank;
@@ -12,16 +11,15 @@ public class CustomerMenu {
     private final Customer customer;
     private final Scanner keyboardInput;
     private String activeAccountNumber;
-    private final ZelleMenu zelleMenu;
 
     public CustomerMenu(Bank bank, Customer customer, Scanner keyboardInput) {
     this.bank = bank;
     this.accountManager = bank.getAccountManager();
     this.customer = customer;
     this.keyboardInput = keyboardInput;
-    this.zelleMenu = new ZelleMenu(keyboardInput,accountManager,customer, bank);
-}
 
+
+}
     public void run() {
         selectAccount();
         int selection;
@@ -48,8 +46,8 @@ public class CustomerMenu {
         System.out.println("10. Create joint account");
         System.out.println("11. Link account");
         System.out.println("12. Change password");
-        System.out.println("13. Access Zelle menu");
-        System.out.println("14. Change account currency");
+        System.out.println("13. Create Savings goal");
+        System.out.println("14. View Savings progress");
         System.out.println("15. Log out");
     }
 
@@ -67,8 +65,8 @@ public class CustomerMenu {
             case 10 -> createAccount(true);
             case 11 -> linkAccount();
             case 12 -> changePassword();
-            case 13 -> zelleMenu();
-            case 14 -> changeCurrency();
+            case 13 -> createSavingsGoal();
+            case 14 -> displaySavingsProgress(getActiveAccount());
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
     }
@@ -210,6 +208,9 @@ public class CustomerMenu {
             System.out.printf("Warning: Balance below $%.2f.%n", account.getThreshold());
             System.out.printf("Deposit $%.2f to reach your threshold.%n", needed);
         }
+        if (account.getSavingsProgress() == 25.00 || account.getSavingsProgress() == 50.00 || account.getSavingsProgress() == 75.00 || account.getSavingsProgress() == 100.00) {
+            System.out.printf("Congratulations! You've reached %.2f%% of your savings goal.%n", account.getSavingsProgress());
+        }
     }
 
     private void viewTransactionHistory() {
@@ -326,52 +327,27 @@ public class CustomerMenu {
         }
     }
 
-    private void zelleMenu() {
-    BankAccount activeAccount = getActiveAccount();
-
-    if (activeAccount == null) {
-        return;
-    }
-
-    zelleMenu.displayZelleMenu(activeAccount);
-    }
-
-    
-    public void changeCurrency() {
+    private void createSavingsGoal() {
         BankAccount account = getActiveAccount();
         if (account == null) return;
 
-        String currency = selectCurrency();
-        if (currency == null || currency.equals(account.getCurrency())) return;
-
-        if (confirmCurrencyChange()) {
-            convertAccountCurrency(account, currency);
+        double goalAmount = MainMenu.getAmount(keyboardInput, "Enter savings goal amount: ");
+        if (goalAmount <= 0) {
+            System.out.println("Savings goal must be positive.");
+            return;
         }
+
+        account.setSavingsGoal(goalAmount);
+        System.out.printf("Savings goal of %.2f %s set for account %s.%n", goalAmount, account.getCurrency(), activeAccountNumber);
     }
 
-    private String selectCurrency() {
-        String[] currencies = {"USD", "EUR", "GBP", "CAD", "AUD","JPY", "CHF", "RMB", "MXN", "INR"};
-
-        for (int i = 0; i < currencies.length; i++) {
-        System.out.println((i + 1) + ". " + currencies[i]);
+    private void displaySavingsProgress(BankAccount account) {
+        if (account.getSavingsGoal() <= 0) {
+            System.out.println("No savings goal set for this account.");
+            return;
         }
-        int choice = MainMenu.getUserSelection(keyboardInput, currencies.length);
-        return currencies[choice - 1];
-    }
-    
-    private boolean confirmCurrencyChange() {
-        String response = MainMenu.getInput(keyboardInput, "Confirm currency change? (Y/N): ");
-        return response.equalsIgnoreCase("Y");
-    }
 
-    private void convertAccountCurrency(BankAccount account, String currency) {
-        CurrencyConverter converter = new CurrencyConverter();
-
-        double newBalance = converter.convertBalanceCurrency(account.getBalance(), account.getCurrency(), currency);
-
-        account.setBalance(newBalance);
-        account.setCurrency(currency);
-
-        System.out.printf("Currency changed! New balance: %.2f %s%n",newBalance, currency);
+        double progress = account.getSavingsProgress();
+        System.out.printf("Savings progress: %.2f%% of %.2f %s%n", progress, account.getSavingsGoal(), account.getCurrency());
     }
 }

@@ -2,6 +2,7 @@ package test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
@@ -168,4 +169,54 @@ public class BankAccountTest {
         assertFalse(account.isFrozen());
         assertEquals(70.0, account.getBalance());
     }
+
+    @Test
+    public void testCheckSavingsGoal() {
+        account.setSavingsGoal(1000.0);
+        account.setBalance(500.0);
+
+        assertEquals(1000.0, account.getSavingsGoal());
+        assertEquals(500.0, account.getBalance());
+
+        account.setBalance(1500.0);
+    }
+
+    @Test
+    public void testSavingsProgress() {
+        account.setSavingsGoal(1000.0);
+        account.setBalance(250.0);
+
+        assertEquals(25.0, account.getSavingsProgress(), 0.01);
+
+        account.setBalance(500.0);
+        assertEquals(50.0, account.getSavingsProgress(), 0.01);
+
+        account.setBalance(1000.0);
+        assertEquals(100.0, account.getSavingsProgress(), 0.01);
+
+        account.setBalance(1500.0);
+        assertEquals(150.0, account.getSavingsProgress(), 0.01);
+    }
+
+    @Test
+    public void testSetSavingsGoalWithInvalidAmount() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> {
+            account.setSavingsGoal(-100.0);
+        });
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> {
+            account.setSavingsGoal(Double.NaN);
+        });
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> {
+            account.setSavingsGoal(Double.POSITIVE_INFINITY);
+        });
+    }
+
+    @Test
+    public void testSavingsProgressWithNoGoal() {
+        account.setBalance(500.0);
+        assertEquals(0.0, account.getSavingsProgress(), 0.01);
+    }
+
 }

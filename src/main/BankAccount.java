@@ -120,4 +120,21 @@ public class BankAccount {
         this.balance = balance;
     }
 
+    public void setSavingsGoal(double amount) {
+        if (!Double.isFinite(amount) || amount < 0) {
+            throw new IllegalArgumentException();
+        }
+        this.threshold = amount;
+    }
+
+    public double getSavingsGoal() {
+        return threshold;
+    }
+
+    public double getSavingsProgress() {
+        if (threshold <= 0) {
+            return 0;
+        }
+        return (balance / threshold) * 100;
+    }
 }

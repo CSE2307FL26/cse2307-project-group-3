@@ -20,6 +20,8 @@ public class CustomerMenu {
     this.keyboardInput = keyboardInput;
 }
 
+
+}
     public void run() {
         selectAccount();
         int selection;
@@ -200,6 +202,9 @@ public class CustomerMenu {
 
             System.out.printf("Warning: Balance below $%.2f.%n", account.getThreshold());
             System.out.printf("Deposit $%.2f to reach your threshold.%n", needed);
+        }
+        if (account.getSavingsProgress() == 25.00 || account.getSavingsProgress() == 50.00 || account.getSavingsProgress() == 75.00 || account.getSavingsProgress() == 100.00) {
+            System.out.printf("Congratulations! You've reached %.2f%% of your savings goal.%n", account.getSavingsProgress());
         }
     }
 

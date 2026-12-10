@@ -9,6 +9,7 @@ public class BankAccount {
     private double threshold;
     private boolean frozen;
     private boolean joint;
+    private String currency;
 
     public BankAccount() {
         this.balance = 0;
@@ -16,6 +17,7 @@ public class BankAccount {
         this.threshold = 0;
         this.frozen = false;
         this.joint = false;
+        this.currency = "USD";
     }
 
     public void deposit(double amount) {
@@ -107,4 +109,15 @@ public class BankAccount {
     public void setJoint(boolean joint) {
         this.joint = joint;
     }
+    public String getCurrency() {
+        return currency;
+}
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+    
+    public void setBalance(double balance) {
+        this.balance = balance;
+    }
+
 }

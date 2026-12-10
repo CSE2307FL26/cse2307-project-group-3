@@ -1,24 +1,26 @@
 package main;
 
-import java.util.Scanner;
 import java.util.ArrayList;
+import java.util.Scanner;
 
 public class CustomerMenu {
 
-    private static final int LOGOUT_SELECTION = 13;
+    private static final int LOGOUT_SELECTION = 15;
 
     private final Bank bank;
     private final AccountManager accountManager;
     private final Customer customer;
     private final Scanner keyboardInput;
     private String activeAccountNumber;
+    private final ZelleMenu zelleMenu;
 
     public CustomerMenu(Bank bank, Customer customer, Scanner keyboardInput) {
-        this.bank = bank;
-        this.accountManager = bank.getAccountManager();
-        this.customer = customer;
-        this.keyboardInput = keyboardInput;
-    }
+    this.bank = bank;
+    this.accountManager = bank.getAccountManager();
+    this.customer = customer;
+    this.keyboardInput = keyboardInput;
+    this.zelleMenu = new ZelleMenu(keyboardInput,accountManager,customer, bank);
+}
 
     public void run() {
         selectAccount();
@@ -46,7 +48,9 @@ public class CustomerMenu {
         System.out.println("10. Create joint account");
         System.out.println("11. Link account");
         System.out.println("12. Change password");
-        System.out.println("13. Log out");
+        System.out.println("13. Access Zelle menu");
+        System.out.println("14. Change account currency");
+        System.out.println("15. Log out");
     }
 
     private void processInput(int selection) {
@@ -63,6 +67,8 @@ public class CustomerMenu {
             case 10 -> createAccount(true);
             case 11 -> linkAccount();
             case 12 -> changePassword();
+            case 13 -> zelleMenu();
+            case 14 -> changeCurrency();
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
     }
@@ -318,5 +324,54 @@ public class CustomerMenu {
                 account.setThreshold(threshold);
             }
         }
+    }
+
+    private void zelleMenu() {
+    BankAccount activeAccount = getActiveAccount();
+
+    if (activeAccount == null) {
+        return;
+    }
+
+    zelleMenu.displayZelleMenu(activeAccount);
+    }
+
+    
+    public void changeCurrency() {
+        BankAccount account = getActiveAccount();
+        if (account == null) return;
+
+        String currency = selectCurrency();
+        if (currency == null || currency.equals(account.getCurrency())) return;
+
+        if (confirmCurrencyChange()) {
+            convertAccountCurrency(account, currency);
+        }
+    }
+
+    private String selectCurrency() {
+        String[] currencies = {"USD", "EUR", "GBP", "CAD", "AUD","JPY", "CHF", "RMB", "MXN", "INR"};
+
+        for (int i = 0; i < currencies.length; i++) {
+        System.out.println((i + 1) + ". " + currencies[i]);
+        }
+        int choice = MainMenu.getUserSelection(keyboardInput, currencies.length);
+        return currencies[choice - 1];
+    }
+    
+    private boolean confirmCurrencyChange() {
+        String response = MainMenu.getInput(keyboardInput, "Confirm currency change? (Y/N): ");
+        return response.equalsIgnoreCase("Y");
+    }
+
+    private void convertAccountCurrency(BankAccount account, String currency) {
+        CurrencyConverter converter = new CurrencyConverter();
+
+        double newBalance = converter.convertBalanceCurrency(account.getBalance(), account.getCurrency(), currency);
+
+        account.setBalance(newBalance);
+        account.setCurrency(currency);
+
+        System.out.printf("Currency changed! New balance: %.2f %s%n",newBalance, currency);
     }
 }

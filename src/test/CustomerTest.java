@@ -2,18 +2,33 @@ package test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Scanner;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import main.Customer;
+import main.CustomerMenu;
+import main.BankAccount;
+import main.Bank;
+import main.AccountManager;
 
 public class CustomerTest {
 
     private Customer customer;
+    private BankAccount account;
+    private Bank bank;
+    private AccountManager accountManager;
 
     @BeforeEach
     public void setup() {
         customer = new Customer("John Doe", "jdoe1001", "password123");
+        account = new BankAccount();
+        bank = new Bank();
+        accountManager = bank.getAccountManager();
+        accountManager.registerExistingAccount("1001", account);
+        customer.addAccountNumber("1001");
     }
 
     @Test
@@ -26,9 +41,9 @@ public class CustomerTest {
     public void testAddAccount() {
         int numberOfAccounts = customer.getNumberOfAccounts();
 
-        customer.addAccountNumber("1001");
+        customer.addAccountNumber("1002");
 
-        assertTrue(customer.ownsAccount("1001"));
+        assertTrue(customer.ownsAccount("1002"));
         assertEquals(numberOfAccounts + 1, customer.getNumberOfAccounts());
     }
 
@@ -91,7 +106,7 @@ public class CustomerTest {
         assertFalse(customer.authenticate("jdoe1001", "newPassword123"));
     }
 
-    @Test 
+    @Test
     public void testNewPasswordCannotBeEmpty() {
         boolean changed = customer.changePassword("password123", "");
 
@@ -99,5 +114,19 @@ public class CustomerTest {
         assertTrue(customer.authenticate("jdoe1001", "password123"));
     }
 
-    
+    @Test
+    public void testChangeCurrencyUSDtoEUR() {
+
+    account.setCurrency("USD");
+    account.deposit(100.00);
+
+    Scanner scanner = new Scanner("1001\n14\n2\nY\n15\n");
+
+    CustomerMenu menu = new CustomerMenu(bank, customer, scanner);
+
+    menu.run();
+
+    Assertions.assertEquals("EUR", account.getCurrency());
+    Assertions.assertEquals(92.00, account.getBalance(), 0.001);
+}
 }

@@ -43,7 +43,7 @@ Default admin login:
 2. A bank customer should be able to link the joint account or another owned account to automatically cover insufficient funds when making a withdrawal or transfer.
 3. A bank customer should be able to change their login password by verifying their current password.
 4. A bank customer should be able to filter their transaction history by transaction type (deposit, withdrawal, transfer).
-5. A bank customer should be able to request money from another existing bank customer, who can accept or decline the request.
+5. A bank customer should be able to convert an amount from one currency to another using predefined exchange rates.
 6. A bank customer should be able to set a savings goal for an account and receive notifications when reaching 25%, 50%, 75%, and 100% of their savings goal.
 7. A bank administrator should be able to issue referral bonuses when an existing customer refers a new customer to the bank.
 8. A bank administrator should be able to reverse an eligible transaction that was made in error.

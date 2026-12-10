@@ -2,31 +2,18 @@ package test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.Scanner;
-
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import main.Customer;
-import main.CustomerMenu;
-import main.BankAccount;
-import main.Bank;
-import main.AccountManager;
 
 public class CustomerTest {
 
     private Customer customer;
-    private BankAccount account;
-    private Bank bank;
-    private AccountManager accountManager;
 
     @BeforeEach
     public void setup() {
         customer = new Customer("John Doe", "jdoe1001", "password123");
-        account = new BankAccount();
-        bank = new Bank();
-        accountManager = bank.getAccountManager();
     }
 
     @Test
@@ -90,25 +77,22 @@ public class CustomerTest {
 
     @Test
     public void testChangePassword() {
-        customer.changePassword("password123", "newPassword123");
-
+        assertTrue(customer.changePassword("password123", "newPassword123"));
         assertTrue(customer.authenticate("jdoe1001", "newPassword123"));
+        assertFalse(customer.authenticate("jdoe1001", "password123"));
     }
 
-    @Test 
+    @Test
     public void testCannotChangePasswordWithIncorrectPassword() {
-        boolean changed = customer.changePassword("wrongpassword", "newPassword123");
-
-        assertFalse(changed);
+        assertFalse(customer.changePassword("wrongPassword", "newPassword123"));
         assertTrue(customer.authenticate("jdoe1001", "password123"));
         assertFalse(customer.authenticate("jdoe1001", "newPassword123"));
     }
 
     @Test
-    public void testNewPasswordCannotBeEmpty() {
-        boolean changed = customer.changePassword("password123", "");
-
-        assertFalse(changed);
+    public void testNewPasswordCannotBeBlank() {
+        assertFalse(customer.changePassword("password123", ""));
+        assertFalse(customer.changePassword("password123", "   "));
         assertTrue(customer.authenticate("jdoe1001", "password123"));
     }
 }

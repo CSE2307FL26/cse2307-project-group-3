@@ -238,16 +238,10 @@ public class CustomerMenu {
         String currentPassword = MainMenu.getInput(keyboardInput, "Enter current password: ");
         String newPassword = MainMenu.getInput(keyboardInput, "Enter new password: ");
 
-        if (newPassword.isBlank()) {
-            System.out.println("New password cannot be empty or contain only spaces.");
-            return;
-        }
-        boolean changed = customer.changePassword(currentPassword, newPassword);
-
-        if (changed) {
+        if (customer.changePassword(currentPassword, newPassword)) {
             System.out.println("Password changed successfully.");
         } else {
-            System.out.println("Incorrect current password.");
+            System.out.println("Incorrect current password or invalid new password.");
         }
     }
 

@@ -53,7 +53,7 @@ public class Customer {
     }
 
     public boolean changePassword(String currentPassword, String newPassword) {
-        if (!password.equals(currentPassword) || newPassword == null || newPassword.isEmpty()) {
+        if (!password.equals(currentPassword) || newPassword.isBlank()) {
             return false;
         }
 

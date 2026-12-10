@@ -5,7 +5,7 @@ import java.util.Scanner;
 
 public class CustomerMenu {
 
-    private static final int LOGOUT_SELECTION = 16;
+    private static final int LOGOUT_SELECTION = 15;
 
     private final Bank bank;
     private final AccountManager accountManager;
@@ -47,9 +47,8 @@ public class CustomerMenu {
         System.out.println("11. Link account");
         System.out.println("12. Change password");
         System.out.println("13. Convert currency");
-        System.out.println("14. Create or Change Savings Goal");
-        System.out.println("15. View Savings Progress");
-        System.out.println("16. Log out");
+        System.out.println("14. Create Savings Goal");
+        System.out.println("15. Log out");
     }
 
     private void processInput(int selection) {
@@ -68,7 +67,6 @@ public class CustomerMenu {
             case 12 -> changePassword();
             case 13 -> convertCurrency();
             case 14 -> createSavingsGoal();
-            case 15 -> displaySavingsProgress(getActiveAccount(false));
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
     }
@@ -340,16 +338,6 @@ public class CustomerMenu {
     }
         account.setSavingsGoal(goalAmount);
         System.out.printf("Savings goal of %.2f %s set for account %s.%n", goalAmount, account.getCurrency(), activeAccountNumber);
-    }
-
-    private void displaySavingsProgress(BankAccount account) {
-        if (account.getSavingsGoal() <= 0) {
-            System.out.println("No savings goal set for this account.");
-            return;
-        }
-
-        double progress = account.getSavingsProgress();
-        System.out.printf("Savings progress: %.2f%% of %.2f %s%n", progress, account.getSavingsGoal(), account.getCurrency());
     }
 }
 

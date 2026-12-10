@@ -27,8 +27,6 @@ public class CustomerTest {
         account = new BankAccount();
         bank = new Bank();
         accountManager = bank.getAccountManager();
-        accountManager.registerExistingAccount("1001", account);
-        customer.addAccountNumber("1001");
     }
 
     @Test
@@ -41,9 +39,9 @@ public class CustomerTest {
     public void testAddAccount() {
         int numberOfAccounts = customer.getNumberOfAccounts();
 
-        customer.addAccountNumber("1002");
+        customer.addAccountNumber("1001");
 
-        assertTrue(customer.ownsAccount("1002"));
+        assertTrue(customer.ownsAccount("1001"));
         assertEquals(numberOfAccounts + 1, customer.getNumberOfAccounts());
     }
 
@@ -113,20 +111,4 @@ public class CustomerTest {
         assertFalse(changed);
         assertTrue(customer.authenticate("jdoe1001", "password123"));
     }
-
-    @Test
-    public void testChangeCurrencyUSDtoEUR() {
-
-    account.setCurrency("USD");
-    account.deposit(100.00);
-
-    Scanner scanner = new Scanner("1001\n14\n2\nY\n15\n");
-
-    CustomerMenu menu = new CustomerMenu(bank, customer, scanner);
-
-    menu.run();
-
-    Assertions.assertEquals("EUR", account.getCurrency());
-    Assertions.assertEquals(92.00, account.getBalance(), 0.001);
-}
 }

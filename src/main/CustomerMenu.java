@@ -5,21 +5,19 @@ import java.util.Scanner;
 
 public class CustomerMenu {
 
-    private static final int LOGOUT_SELECTION = 15;
+    private static final int LOGOUT_SELECTION = 14;
 
     private final Bank bank;
     private final AccountManager accountManager;
     private final Customer customer;
     private final Scanner keyboardInput;
     private String activeAccountNumber;
-    private final ZelleMenu zelleMenu;
 
     public CustomerMenu(Bank bank, Customer customer, Scanner keyboardInput) {
     this.bank = bank;
     this.accountManager = bank.getAccountManager();
     this.customer = customer;
     this.keyboardInput = keyboardInput;
-    this.zelleMenu = new ZelleMenu(keyboardInput,accountManager,customer, bank);
 }
 
     public void run() {
@@ -48,9 +46,8 @@ public class CustomerMenu {
         System.out.println("10. Create joint account");
         System.out.println("11. Link account");
         System.out.println("12. Change password");
-        System.out.println("13. Access Zelle menu");
-        System.out.println("14. Change account currency");
-        System.out.println("15. Log out");
+        System.out.println("13. Convert currency");
+        System.out.println("14. Log out");
     }
 
     private void processInput(int selection) {
@@ -67,8 +64,7 @@ public class CustomerMenu {
             case 10 -> createAccount(true);
             case 11 -> linkAccount();
             case 12 -> changePassword();
-            case 13 -> zelleMenu();
-            case 14 -> changeCurrency();
+            case 13 -> convertCurrency();
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
     }
@@ -91,19 +87,14 @@ public class CustomerMenu {
         }
     }
 
-    private BankAccount getActiveAccount() {
+     private BankAccount getActiveAccount(boolean requireUnfrozen) {
         BankAccount account = accountManager.getAccountForCustomer(customer, activeAccountNumber);
 
         if (account == null) {
             System.out.println("Please select an account first.");
+            return null;
         }
-        return account;
-    }
-
-    private BankAccount getAccountForWithdrawal() {
-        BankAccount account = getActiveAccount();
-
-        if (account != null && account.isFrozen()) {
+        if (requireUnfrozen && account.isFrozen()) {
             System.out.println("This account is frozen.");
             return null;
         }
@@ -111,7 +102,7 @@ public class CustomerMenu {
     }
 
     private void performDeposit() {
-        BankAccount account = getActiveAccount();
+        BankAccount account = getActiveAccount(false);
         if (account == null) {
             return;
         }
@@ -126,7 +117,7 @@ public class CustomerMenu {
     }
 
     private void performWithdrawal() {
-        BankAccount account = getAccountForWithdrawal();
+        BankAccount account = getActiveAccount(false);
         if (account == null) {
             return;
         }
@@ -141,7 +132,7 @@ public class CustomerMenu {
     }
 
     private void performTransfer() {
-        BankAccount account = getAccountForWithdrawal();
+        BankAccount account = getActiveAccount(false);
         if (account == null) {
             return;
         }
@@ -185,7 +176,7 @@ public class CustomerMenu {
     }
 
     private void closeAccount() {
-        if (getActiveAccount() == null) {
+        if (getActiveAccount(false) == null) {
             return;
         }
         if (accountManager.closeAccount(customer, activeAccountNumber)) {
@@ -198,7 +189,7 @@ public class CustomerMenu {
     }
 
     private void checkBalance() {
-        BankAccount account = getActiveAccount();
+        BankAccount account = getActiveAccount(false);
         if (account == null) {
             return;
         }
@@ -213,17 +204,11 @@ public class CustomerMenu {
     }
 
     private void viewTransactionHistory() {
-        BankAccount account = getActiveAccount();
+        BankAccount account = getActiveAccount(false);
         if (account == null) {
             return;
         }
-
-        System.out.println("Filter transaction history:");
-        System.out.println("1. All transactions");
-        System.out.println("2. Deposits");
-        System.out.println("3. Withdrawals");
-        System.out.println("4. Transfers");
-
+        System.out.println("Filter transaction history:\n1. All transactions\n2. Deposits\n3. Withdrawals\n4. Transfers");
         int selection = MainMenu.getUserSelection(keyboardInput, 4);
         ArrayList<String> history;
 
@@ -233,14 +218,12 @@ public class CustomerMenu {
             case 4 -> history = account.getTransactionHistoryByType("Transfer");
             default -> history = account.getTransactionHistory();
         }
-
         System.out.println("Transaction History for Account " + activeAccountNumber);
 
         if (history.isEmpty()) {
             System.out.println("No transactions found.");
             return;
         }
-
         for (String transaction : history) {
             System.out.println(transaction);
         }
@@ -254,7 +237,6 @@ public class CustomerMenu {
             System.out.println("New password cannot be empty or contain only spaces.");
             return;
         }
-
         boolean changed = customer.changePassword(currentPassword, newPassword);
 
         if (changed) {
@@ -284,7 +266,7 @@ public class CustomerMenu {
     }
 
     private void linkAccount() {
-        if (getActiveAccount() == null) {
+        if (getActiveAccount(false) == null) {
             return;
         }
         String backupNumber = MainMenu.getInput(keyboardInput, "Enter backup account number: ");
@@ -297,7 +279,7 @@ public class CustomerMenu {
     }
 
     private void setLowBalanceAlert() {
-        BankAccount account = getActiveAccount();
+        BankAccount account = getActiveAccount(false);
         if (account == null) {
             return;
         }
@@ -325,53 +307,18 @@ public class CustomerMenu {
             }
         }
     }
-
-    private void zelleMenu() {
-    BankAccount activeAccount = getActiveAccount();
-
-    if (activeAccount == null) {
-        return;
-    }
-
-    zelleMenu.displayZelleMenu(activeAccount);
-    }
-
     
-    public void changeCurrency() {
-        BankAccount account = getActiveAccount();
-        if (account == null) return;
+    private void convertCurrency() {
+        System.out.println("Available currencies: USD, EUR, GBP, CNY, JPY, CAD");
+        String fromCurrency = MainMenu.getInput(keyboardInput, "Convert from: ");
+        String toCurrency = MainMenu.getInput(keyboardInput, "Convert to: ");
+        double amount = MainMenu.getAmount(keyboardInput, "Enter amount: ");
 
-        String currency = selectCurrency();
-        if (currency == null || currency.equals(account.getCurrency())) return;
-
-        if (confirmCurrencyChange()) {
-            convertAccountCurrency(account, currency);
+        try {
+            double convertedAmount = accountManager.convertCurrency(fromCurrency, toCurrency, amount);
+            System.out.printf("%.2f %s = %.2f %s%n", amount, fromCurrency.toUpperCase(), convertedAmount, toCurrency.toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            System.out.println(exception.getMessage());
         }
-    }
-
-    private String selectCurrency() {
-        String[] currencies = {"USD", "EUR", "GBP", "CAD", "AUD","JPY", "CHF", "RMB", "MXN", "INR"};
-
-        for (int i = 0; i < currencies.length; i++) {
-        System.out.println((i + 1) + ". " + currencies[i]);
-        }
-        int choice = MainMenu.getUserSelection(keyboardInput, currencies.length);
-        return currencies[choice - 1];
-    }
-    
-    private boolean confirmCurrencyChange() {
-        String response = MainMenu.getInput(keyboardInput, "Confirm currency change? (Y/N): ");
-        return response.equalsIgnoreCase("Y");
-    }
-
-    private void convertAccountCurrency(BankAccount account, String currency) {
-        CurrencyConverter converter = new CurrencyConverter();
-
-        double newBalance = converter.convertBalanceCurrency(account.getBalance(), account.getCurrency(), currency);
-
-        account.setBalance(newBalance);
-        account.setCurrency(currency);
-
-        System.out.printf("Currency changed! New balance: %.2f %s%n",newBalance, currency);
     }
 }

@@ -6,10 +6,19 @@ public class AccountManager {
 
     private final HashMap<String, BankAccount> accounts;
     private int nextAccountNumber;
+    private final HashMap<String, Double> exchangeRates;
 
     public AccountManager() {
         accounts = new HashMap<String, BankAccount>();
         nextAccountNumber = 1001;
+
+        exchangeRates = new HashMap<String, Double>();
+        exchangeRates.put("USD", 1.0);
+        exchangeRates.put("EUR", 0.86);
+        exchangeRates.put("GBP", 0.75);
+        exchangeRates.put("CNY", 7.10);
+        exchangeRates.put("JPY", 150.0);
+        exchangeRates.put("CAD", 1.38);
     }
 
     public void registerExistingAccount(String accountNumber, BankAccount account) {
@@ -131,5 +140,21 @@ public class AccountManager {
         account.transferIn(needed);
 
         return true;
+    }
+
+    public double convertCurrency(String fromCurrency, String toCurrency, double amount) {
+        fromCurrency = fromCurrency.toUpperCase();
+        toCurrency = toCurrency.toUpperCase();
+
+        if (!exchangeRates.containsKey(fromCurrency) || !exchangeRates.containsKey(toCurrency)) {
+            throw new IllegalArgumentException("Unsupported currency.");
+        }
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Amount must be positive.");
+        }
+        double amountInUSD = amount / exchangeRates.get(fromCurrency);
+        double convertedAmount = amountInUSD * exchangeRates.get(toCurrency);
+
+        return convertedAmount;
     }
 }

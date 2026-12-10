@@ -82,8 +82,7 @@ public class Bank {
         if (!adminLoggedIn || account == null) {
             return false;
         }
-        if (!Double.isFinite(amount) || amount <= 0
-                || amount > account.getBalance() || account.isFrozen()) {
+        if (!Double.isFinite(amount) || amount <= 0 || amount > account.getBalance() || account.isFrozen()) {
             return false;
         }
         account.withdraw(amount);
@@ -93,8 +92,7 @@ public class Bank {
     public boolean depositInterest(String accountNumber, double amount) {
         BankAccount account = accountManager.getAccount(accountNumber);
 
-        if (!adminLoggedIn || account == null
-                || !Double.isFinite(amount) || amount <= 0) {
+        if (!adminLoggedIn || account == null || !Double.isFinite(amount) || amount <= 0) {
             return false;
         }
         account.deposit(amount);

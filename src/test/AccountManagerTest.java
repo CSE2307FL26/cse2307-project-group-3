@@ -254,4 +254,53 @@ public class AccountManagerTest {
         assertEquals(150.0, backupAccount.getBalance());
         assertEquals(150.0, otherAccount.getBalance());
     }
+
+    @Test
+    public void testUSDtoEUR() {
+        double result = accountManager.convertCurrency("USD", "EUR", 100.00);
+
+        assertEquals(86.00, result, 0.001);
+    }
+
+    @Test
+    public void testEURtoUSD() {
+        double result = accountManager.convertCurrency("EUR", "USD", 86.00);
+
+        assertEquals(100.00, result, 0.001);
+    }
+
+    @Test
+    public void testSameCurrency() {
+        double result = accountManager.convertCurrency("USD", "USD", 100.00);
+
+        assertEquals(100.00, result, 0.001);
+    }
+
+    @Test
+    public void testInvalidCurrency() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            accountManager.convertCurrency("USD", "XYZ", 100.00);
+        });
+    }
+
+    @Test
+    public void testNegativeAmount() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            accountManager.convertCurrency("USD", "EUR", -50.00);
+        });
+    }
+
+    @Test
+    public void testZeroAmount() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            accountManager.convertCurrency("USD", "EUR", 0.00);
+        });
+    }
+
+    @Test
+    public void testInfiniteAmount() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            accountManager.convertCurrency("USD", "EUR", Double.POSITIVE_INFINITY);
+        });
+    }
 }

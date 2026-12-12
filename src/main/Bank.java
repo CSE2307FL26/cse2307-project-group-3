@@ -10,6 +10,8 @@ public class Bank {
     private final AccountManager accountManager;
     private boolean adminLoggedIn;
 
+    private double referralBonusAmount = 10.0;
+
     public Bank() {
         customers = new ArrayList<Customer>();
         accountManager = new AccountManager();
@@ -108,4 +110,30 @@ public class Bank {
         account.setFrozen(frozen);
         return true;
     }
+
+    private Customer findCustomerByReferralCode(int referralCode) {
+        for (Customer customer : customers) {
+            if (customer.getReferralCode() == referralCode) {
+                return customer;
+            }
+        }
+        return null;
+    }
+
+    public boolean depositReferralBonus(int referralCode) {
+        Customer referrer = findCustomerByReferralCode(referralCode);
+        if (referrer == null) {
+            return false;
+        }
+        for (String accountNumber : referrer.getAccountNumbers()) {
+            BankAccount account = accountManager.getAccount(accountNumber);
+            if (account != null) {
+                account.deposit(referralBonusAmount);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    
 }

@@ -1,7 +1,7 @@
 package main;
 
-import java.util.Scanner;
 import java.util.ArrayList;
+import java.util.Scanner;
 
 public class AdminMenu {
 
@@ -67,15 +67,30 @@ public class AdminMenu {
         }
     }
 
+    private void adminReferralBonus(String referralCodeStr) {
+        boolean success = bank.depositReferralBonus(Integer.parseInt(referralCodeStr));
+
+        if (success) {
+            System.out.println("Referral bonus deposited successfully.");
+        } else {
+            System.out.println("Referral bonus could not be deposited.");
+        }
+    }
+
     private void adminAddCustomer() {
         String name = MainMenu.getInput(keyboardInput, "Enter customer's name: ");
         String username = MainMenu.getInput(keyboardInput, "Enter username: ");
         String password = MainMenu.getInput(keyboardInput, "Enter password: ");
+        String referralCodeStr = MainMenu.getInput(keyboardInput, "Enter referral code: ");
 
         Customer customer = bank.addCustomer(name, username, password);
 
         if (customer != null) {
             System.out.println("Customer added successfully.");
+
+            if (referralCodeStr != null && !referralCodeStr.isBlank()) {
+                adminReferralBonus(referralCodeStr);
+            }
 
             for (String accountNumber : customer.getAccountNumbers()) {
                 System.out.println("Account number: " + accountNumber);
@@ -83,6 +98,8 @@ public class AdminMenu {
         } else {
             System.out.println("Failed to add customer.");
         }
+
+        
     }
 
     private void adminViewCustomers() {

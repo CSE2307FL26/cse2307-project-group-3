@@ -11,6 +11,7 @@ public class Customer {
     private String password;
     private final Set<String> accountNumbers;
     private final HashMap<String, String> linkedAccounts;
+    final private int ReferralCode;
 
     public Customer(String customerName, String username, String password) {
         this.customerName = customerName;
@@ -18,6 +19,7 @@ public class Customer {
         this.password = password;
         accountNumbers = new HashSet<String>();
         linkedAccounts = new HashMap<String, String>();
+        this.ReferralCode = Math.abs(customerName.hashCode());
     }
 
     public void addAccountNumber(String accountNumber) {
@@ -67,5 +69,9 @@ public class Customer {
 
     public String getLinkedAccount(String accountNumber) {
         return linkedAccounts.get(accountNumber);
+    }
+
+    public int getReferralCode() {
+        return ReferralCode;
     }
 }

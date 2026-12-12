@@ -186,4 +186,22 @@ public class BankTest {
         assertFalse(bank.collectFees(accountNumber, 10));
         assertEquals(100.0, account.getBalance());
     }
+
+    @Test
+    public void testdepositReferralBonusReturnsTrue() {
+        bank.authenticateAdminLogin("admin123");
+        Customer referrer = bank.addCustomer("Referrer", "referrer", "password");
+        int referralCode = referrer.getReferralCode();
+        assertTrue(bank.depositReferralBonus(referralCode));
+    }
+
+    @Test
+    public void testdepositReferralBonusDepositsCorrectAmount() {
+        bank.authenticateAdminLogin("admin123");
+        Customer referrer = bank.addCustomer("Referrer", "referrer", "password");
+        int referralCode = referrer.getReferralCode();
+        bank.depositReferralBonus(referralCode);
+        assertEquals(10.0, account.getBalance());
+    }
+
 }

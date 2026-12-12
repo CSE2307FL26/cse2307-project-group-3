@@ -28,7 +28,9 @@ public class MainMenu {
         String username = getInput(keyboardInput, "Enter username: ");
         String password = getInput(keyboardInput, "Enter password: ");
         Customer customer = bank.authenticateCustomer(username, password);
-
+//"i ;pve yoi zandergsu !!! 
+//private class BankAccount {
+//  for u in test.CustomerTest.java();" -my greened out friend hopefully nothing got messed up here
         if (customer == null) {
             System.out.println("Invalid username or password.");
             return;

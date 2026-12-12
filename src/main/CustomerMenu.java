@@ -21,6 +21,7 @@ public class CustomerMenu {
 }
 
     public void run() {
+        System.out.println("\nReferral code: " + customer.getReferralCode());
         selectAccount();
         int selection;
 

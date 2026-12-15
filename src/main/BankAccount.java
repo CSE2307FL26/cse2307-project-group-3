@@ -80,6 +80,10 @@ public class BankAccount {
         return filteredHistory;
     }
 
+    public void removeTransactionById(int index) {
+        transactionHistory.remove(index);
+    }
+
     public void setThreshold(double threshold) {
         if (!Double.isFinite(threshold) || threshold < 0) {
             throw new IllegalArgumentException();

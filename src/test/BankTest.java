@@ -204,4 +204,36 @@ public class BankTest {
         assertEquals(10.0, account.getBalance());
     }
 
+    @Test
+    public void testReverseDeposit() {
+        bank.authenticateAdminLogin("admin123");
+        account.deposit(100);
+        account.deposit(50);
+
+        assertTrue(bank.reverseTransaction(accountNumber, 0));
+        assertEquals(50.0, account.getBalance());
+        assertEquals(1, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testReverseWithdrawal() {
+        bank.authenticateAdminLogin("admin123");
+        account.deposit(100);
+        account.withdraw(30);
+        account.withdraw(20);
+
+        assertTrue(bank.reverseTransaction(accountNumber, 1));
+        assertEquals(80.0, account.getBalance());
+        assertEquals(2, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testReverseInvalidTransaction() {
+        bank.authenticateAdminLogin("admin123");
+        account.deposit(100);
+
+        assertFalse(bank.reverseTransaction(accountNumber, 5));
+        assertEquals(100.0, account.getBalance());
+    }
+
 }

@@ -5,7 +5,7 @@ import java.util.Scanner;
 
 public class AdminMenu {
 
-    private static final int LOGOUT_SELECTION = 7;
+    private static final int LOGOUT_SELECTION = 8;
 
     private final Bank bank;
     private final Scanner keyboardInput;
@@ -36,7 +36,8 @@ public class AdminMenu {
         System.out.println("4. View all customers and accounts");
         System.out.println("5. Freeze customer account");
         System.out.println("6. Unfreeze customer account");
-        System.out.println("7. Return to welcome menu");
+        System.out.println("7. Reverse Transaction");
+        System.out.println("8. Return to welcome menu");
     }
 
     private void processInput(int selection) {
@@ -47,6 +48,7 @@ public class AdminMenu {
             case 4 -> adminViewCustomers();
             case 5 -> changeFrozenStatus(true);
             case 6 -> changeFrozenStatus(false);
+            case 7 -> reverseTransaction();
         }
     }
 
@@ -130,5 +132,75 @@ public class AdminMenu {
         } else {
             System.out.println("Account " + accountNumber + " has been unfrozen.");
         }
+    }
+
+
+    /*private void displayCustomerAccounts(Customer customer) {
+        if (customer.getAccountNumbers().isEmpty()) {
+            System.out.println("You have no accounts.");
+            return;
+        }
+        while (true) {
+            MainMenu.displayAccounts(accountManager, customer, activeAccountNumber);
+            String accountNumber = MainMenu.getInput(keyboardInput, "Select an account: ");
+
+            if (accountManager.getAccountForCustomer(customer, accountNumber) != null) {
+                activeAccountNumber = accountNumber;
+                System.out.println("Now using account " + accountNumber);
+                return;
+            }
+            System.out.println("Invalid account number.");
+        }
+    }*/
+   private void displayTransactionHistory(ArrayList<String> transactionHistory) {
+        if (transactionHistory.isEmpty()) {
+            System.out.println("No transactions found.");
+            return;
+        }
+        System.out.println("Transaction History:");
+        int i = 0;
+        for (String transaction : transactionHistory) {
+            System.out.println((i + 1) + ". " + transaction);
+            i++;
+        }
+    }
+
+    private void selectTransaction(BankAccount account, String accountNumber) {
+        ArrayList<String> transactionHistory = account.getTransactionHistory();
+        displayTransactionHistory(transactionHistory);
+
+        if (transactionHistory.isEmpty()) {
+            return;
+        }
+
+        System.out.println("Enter transaction ID: ");
+        int transactionId = MainMenu.getUserSelection(keyboardInput, transactionHistory.size()) - 1;
+
+        System.out.println("Reversing transaction: " + transactionHistory.get(transactionId));
+
+        if (bank.reverseTransaction(accountNumber, transactionId)) {
+            System.out.println("Transaction reversed successfully.");
+        } else {
+            System.out.println("Transaction could not be reversed.");
+        }
+    }
+
+    private void reverseTransaction() {
+        String customerUserName = MainMenu.getInput(keyboardInput, "Enter customer user name: ");
+        Customer customer = bank.findCustomerByUsername(customerUserName);
+
+        if (customer == null) {
+            System.out.println("Customer not found.");
+            return;
+        }
+        MainMenu.displayAccounts(bank.getAccountManager(), customer, null);
+        String accountNumber = MainMenu.getInput(keyboardInput, "Enter account number: ");
+        BankAccount account = bank.getAccountManager().getAccountForCustomer(customer, accountNumber);
+
+        if (account == null) {
+            System.out.println("Invalid account number.");
+            return;
+        }
+        selectTransaction(account, accountNumber);
     }
 }

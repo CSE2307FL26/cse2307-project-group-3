@@ -135,5 +135,46 @@ public class Bank {
         return false;
     }
 
+    private boolean reverseBalance(BankAccount account, String type, double amount) {
+        if (type.equals("Deposit:") || type.equals("Transfer: Received")) {
+            if (amount > account.getBalance() || account.isFrozen()) {
+                return false;
+            }
+            account.setBalance(account.getBalance() - amount);
+        } else if (type.equals("Withdrawal:") || type.equals("Transfer: Sent")) {
+            account.setBalance(account.getBalance() + amount);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    private boolean processTransactionReversal(BankAccount account, String transaction) {
+        String[] parts = transaction.split("\\$");
+        
+        String type = parts[0].trim();
+        double amount = Double.parseDouble(parts[1].trim());
+        return reverseBalance(account, type, amount);
+    }
+
+    public boolean reverseTransaction(String accountNumber, int transactionIndex) {
+        BankAccount account = accountManager.getAccount(accountNumber);
+
+        if (!adminLoggedIn || account == null) {
+            return false;
+        }
+
+        ArrayList<String> transactionHistory = account.getTransactionHistory();
+        if (transactionIndex < 0 || transactionIndex >= transactionHistory.size()) {
+            return false;
+        }
+
+        if (!processTransactionReversal(account, transactionHistory.get(transactionIndex))) {
+            return false;
+        }
+        account.removeTransactionById(transactionIndex);
+        return true;
+    }
+
     
 }

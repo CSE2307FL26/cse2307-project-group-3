@@ -1,8 +1,8 @@
 package main;
 
-import java.util.HashSet;
-import java.util.Set;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class Customer {
 
@@ -11,15 +11,15 @@ public class Customer {
     private String password;
     private final Set<String> accountNumbers;
     private final HashMap<String, String> linkedAccounts;
-    final private int ReferralCode;
+    private final int referralCode;
 
     public Customer(String customerName, String username, String password) {
         this.customerName = customerName;
         this.username = username;
         this.password = password;
-        accountNumbers = new HashSet<String>();
-        linkedAccounts = new HashMap<String, String>();
-        this.ReferralCode = Math.abs(customerName.hashCode());
+        accountNumbers = new LinkedHashSet<>();
+        linkedAccounts = new HashMap<>();
+        referralCode = username.hashCode() & Integer.MAX_VALUE;
     }
 
     public void addAccountNumber(String accountNumber) {
@@ -31,7 +31,16 @@ public class Customer {
     }
 
     public boolean removeAccountNumber(String accountNumber) {
-        return accountNumbers.remove(accountNumber);
+        if (!accountNumbers.remove(accountNumber)) {
+            return false;
+        }
+        linkedAccounts.remove(accountNumber);
+        for (String number : accountNumbers) {
+            if (accountNumber.equals(linkedAccounts.get(number))) {
+                linkedAccounts.remove(number);
+            }
+        }
+        return true;
     }
 
     public int getNumberOfAccounts() {
@@ -47,7 +56,7 @@ public class Customer {
     }
 
     public Set<String> getAccountNumbers() {
-        return new HashSet<String>(accountNumbers);
+        return new LinkedHashSet<>(accountNumbers);
     }
 
     public boolean authenticate(String username, String password) {
@@ -55,10 +64,9 @@ public class Customer {
     }
 
     public boolean changePassword(String currentPassword, String newPassword) {
-        if (!password.equals(currentPassword) || newPassword.isBlank()) {
+        if (!password.equals(currentPassword) || newPassword == null || newPassword.isBlank()) {
             return false;
         }
-
         password = newPassword;
         return true;
     }
@@ -72,6 +80,6 @@ public class Customer {
     }
 
     public int getReferralCode() {
-        return ReferralCode;
+        return referralCode;
     }
 }

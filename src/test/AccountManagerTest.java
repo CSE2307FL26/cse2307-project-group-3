@@ -219,7 +219,7 @@ public class AccountManagerTest {
         backupAccount.deposit(200);
         accountManager.linkAccounts(customer, accountNumber, backupNumber);
 
-        assertTrue(accountManager.withdrawWithBackup(customer, accountNumber, 150));
+        assertTrue(accountManager.withdrawWithBackup(customer, accountNumber, 150, false));
         assertEquals(0.0, account.getBalance());
         assertEquals(150.0, backupAccount.getBalance());
     }
@@ -233,7 +233,7 @@ public class AccountManagerTest {
         backupAccount.deposit(50);
         accountManager.linkAccounts(customer, accountNumber, backupNumber);
 
-        assertFalse(accountManager.withdrawWithBackup(customer, accountNumber, 200));
+        assertFalse(accountManager.withdrawWithBackup(customer, accountNumber, 200, false));
         assertEquals(100.0, account.getBalance());
         assertEquals(50.0, backupAccount.getBalance());
     }

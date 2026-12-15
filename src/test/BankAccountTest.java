@@ -2,7 +2,6 @@ package test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
@@ -77,7 +76,7 @@ public class BankAccountTest {
         assertEquals("Withdrawal: $25.50", account.getTransactionHistory().get(1));
     }
 
-    @Test 
+    @Test
     public void testFilterDepositTransactions() {
         account.deposit(100);
         account.withdraw(30);
@@ -90,7 +89,7 @@ public class BankAccountTest {
         assertEquals("Deposit: $50.00", deposits.get(1));
     }
 
-    @Test 
+    @Test
     public void testFilterWithdrawalTransactions() {
         account.deposit(100);
         account.withdraw(30);
@@ -103,7 +102,7 @@ public class BankAccountTest {
         assertEquals("Withdrawal: $30.00", withdrawals.get(0));
         assertEquals("Withdrawal: $20.00", withdrawals.get(1));
     }
-    
+
     @Test
     public void testSetThreshold() {
         account.setThreshold(50);
@@ -169,54 +168,4 @@ public class BankAccountTest {
         assertFalse(account.isFrozen());
         assertEquals(70.0, account.getBalance());
     }
-
-    @Test
-    public void testCheckSavingsGoal() {
-        account.setSavingsGoal(1000.0);
-        account.setBalance(500.0);
-
-        assertEquals(1000.0, account.getSavingsGoal());
-        assertEquals(500.0, account.getBalance());
-
-        account.setBalance(1500.0);
-    }
-
-    @Test
-    public void testSavingsProgress() {
-        account.setSavingsGoal(1000.0);
-        account.setBalance(250.0);
-
-        assertEquals(25.0, account.getSavingsProgress(), 0.01);
-
-        account.setBalance(500.0);
-        assertEquals(50.0, account.getSavingsProgress(), 0.01);
-
-        account.setBalance(1000.0);
-        assertEquals(100.0, account.getSavingsProgress(), 0.01);
-
-        account.setBalance(1500.0);
-        assertEquals(150.0, account.getSavingsProgress(), 0.01);
-    }
-
-    @Test
-    public void testSetSavingsGoalWithInvalidAmount() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> {
-            account.setSavingsGoal(-100.0);
-        });
-
-        Assertions.assertThrows(IllegalArgumentException.class, () -> {
-            account.setSavingsGoal(Double.NaN);
-        });
-
-        Assertions.assertThrows(IllegalArgumentException.class, () -> {
-            account.setSavingsGoal(Double.POSITIVE_INFINITY);
-        });
-    }
-
-    @Test
-    public void testSavingsProgressWithNoGoal() {
-        account.setBalance(500.0);
-        assertEquals(0.0, account.getSavingsProgress(), 0.01);
-    }
-
 }

@@ -18,13 +18,11 @@ public class AdminMenu {
     public void run() {
         System.out.println("Admin login successful.");
         int selection;
-
         do {
             displayOptions();
             selection = MainMenu.getUserSelection(keyboardInput, LOGOUT_SELECTION);
             processInput(selection);
         } while (selection != LOGOUT_SELECTION);
-
         bank.logoutAdmin();
         System.out.println("Returning to welcome menu...");
     }
@@ -36,7 +34,7 @@ public class AdminMenu {
         System.out.println("4. View all customers and accounts");
         System.out.println("5. Freeze customer account");
         System.out.println("6. Unfreeze customer account");
-        System.out.println("7. Reverse Transaction");
+        System.out.println("7. Reverse transaction");
         System.out.println("8. Return to welcome menu");
     }
 
@@ -56,7 +54,6 @@ public class AdminMenu {
         String accountNumber = MainMenu.getInput(keyboardInput, "Enter account number: ");
         double amount = MainMenu.getAmount(keyboardInput, "Enter amount: ");
         boolean success;
-
         if (interest) {
             success = bank.depositInterest(accountNumber, amount);
         } else {
@@ -69,13 +66,19 @@ public class AdminMenu {
         }
     }
 
-    private void adminReferralBonus(String referralCodeStr) {
-        boolean success = bank.depositReferralBonus(Integer.parseInt(referralCodeStr));
-
-        if (success) {
-            System.out.println("Referral bonus deposited successfully.");
-        } else {
-            System.out.println("Referral bonus could not be deposited.");
+    private void adminReferralBonus(String referralInput, Customer newCustomer) {
+        if (referralInput.isEmpty()) {
+            return;
+        }
+        try {
+            int referralCode = Integer.parseInt(referralInput);
+            if (bank.depositReferralBonus(referralCode, newCustomer)) {
+                System.out.println("Both customers received a $10 referral bonus.");
+            } else {
+                System.out.println("Invalid referral code.");
+            }
+        } catch (NumberFormatException exception) {
+            System.out.println("Invalid referral code.");
         }
     }
 
@@ -83,46 +86,38 @@ public class AdminMenu {
         String name = MainMenu.getInput(keyboardInput, "Enter customer's name: ");
         String username = MainMenu.getInput(keyboardInput, "Enter username: ");
         String password = MainMenu.getInput(keyboardInput, "Enter password: ");
-        String referralCodeStr = MainMenu.getInput(keyboardInput, "Enter referral code: ");
-
+        String referralCode = MainMenu.getInput(keyboardInput, "Enter referral code (optional): ");
         Customer customer = bank.addCustomer(name, username, password);
-
-        if (customer != null) {
-            System.out.println("Customer added successfully.");
-
-            if (referralCodeStr != null && !referralCodeStr.isBlank()) {
-                adminReferralBonus(referralCodeStr);
-            }
-
-            for (String accountNumber : customer.getAccountNumbers()) {
-                System.out.println("Account number: " + accountNumber);
-            }
-        } else {
+        if (customer == null) {
             System.out.println("Failed to add customer.");
+            return;
         }
-
-        
+        System.out.println("Customer added successfully.");
+        if (!referralCode.isBlank()) {
+            adminReferralBonus(referralCode, customer);
+        }
+        for (String accountNumber : customer.getAccountNumbers()) {
+            System.out.println("Account number: " + accountNumber);
+        }
     }
 
     private void adminViewCustomers() {
         ArrayList<Customer> customers = bank.getCustomers();
-
         if (customers == null || customers.isEmpty()) {
             System.out.println("No customers available.");
             return;
         }
-        AccountManager accountManager = bank.getAccountManager();
         System.out.println("Registered Customers:");
-
         for (Customer customer : customers) {
             System.out.println("Customer: " + customer.getCustomerName());
-            MainMenu.displayAccounts(accountManager, customer, null);
+            System.out.println("Username: " + customer.getUsername());
+            System.out.println("Referral code: " + customer.getReferralCode());
+            MainMenu.displayAccounts(bank.getAccountManager(), customer, null);
         }
     }
 
     private void changeFrozenStatus(boolean frozen) {
         String accountNumber = MainMenu.getInput(keyboardInput, "Enter account number: ");
-
         if (!bank.setAccountFrozen(accountNumber, frozen)) {
             System.out.println("Account status could not be changed.");
             return;
@@ -134,50 +129,26 @@ public class AdminMenu {
         }
     }
 
-
-    /*private void displayCustomerAccounts(Customer customer) {
-        if (customer.getAccountNumbers().isEmpty()) {
-            System.out.println("You have no accounts.");
-            return;
-        }
-        while (true) {
-            MainMenu.displayAccounts(accountManager, customer, activeAccountNumber);
-            String accountNumber = MainMenu.getInput(keyboardInput, "Select an account: ");
-
-            if (accountManager.getAccountForCustomer(customer, accountNumber) != null) {
-                activeAccountNumber = accountNumber;
-                System.out.println("Now using account " + accountNumber);
-                return;
-            }
-            System.out.println("Invalid account number.");
-        }
-    }*/
-   private void displayTransactionHistory(ArrayList<String> transactionHistory) {
+    private void displayTransactionHistory(ArrayList<String> transactionHistory) {
         if (transactionHistory.isEmpty()) {
             System.out.println("No transactions found.");
             return;
         }
         System.out.println("Transaction History:");
-        int i = 0;
-        for (String transaction : transactionHistory) {
-            System.out.println((i + 1) + ". " + transaction);
-            i++;
+        for (int i = 0; i < transactionHistory.size(); i++) {
+            System.out.println((i + 1) + ". " + transactionHistory.get(i));
         }
     }
 
     private void selectTransaction(BankAccount account, String accountNumber) {
         ArrayList<String> transactionHistory = account.getTransactionHistory();
         displayTransactionHistory(transactionHistory);
-
         if (transactionHistory.isEmpty()) {
             return;
         }
-
         System.out.println("Enter transaction ID: ");
         int transactionId = MainMenu.getUserSelection(keyboardInput, transactionHistory.size()) - 1;
-
         System.out.println("Reversing transaction: " + transactionHistory.get(transactionId));
-
         if (bank.reverseTransaction(accountNumber, transactionId)) {
             System.out.println("Transaction reversed successfully.");
         } else {
@@ -186,9 +157,8 @@ public class AdminMenu {
     }
 
     private void reverseTransaction() {
-        String customerUserName = MainMenu.getInput(keyboardInput, "Enter customer user name: ");
-        Customer customer = bank.findCustomerByUsername(customerUserName);
-
+        String username = MainMenu.getInput(keyboardInput, "Enter customer username: ");
+        Customer customer = bank.findCustomerByUsername(username);
         if (customer == null) {
             System.out.println("Customer not found.");
             return;
@@ -196,7 +166,6 @@ public class AdminMenu {
         MainMenu.displayAccounts(bank.getAccountManager(), customer, null);
         String accountNumber = MainMenu.getInput(keyboardInput, "Enter account number: ");
         BankAccount account = bank.getAccountManager().getAccountForCustomer(customer, accountNumber);
-
         if (account == null) {
             System.out.println("Invalid account number.");
             return;

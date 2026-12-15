@@ -186,4 +186,87 @@ public class BankTest {
         assertFalse(bank.collectFees(accountNumber, 10));
         assertEquals(100.0, account.getBalance());
     }
+
+    @Test
+    public void testDepositReferralBonusReturnsTrue() {
+        bank.authenticateAdminLogin("admin123");
+        Customer referrer = bank.addCustomer("Referrer", "referrer", "password");
+        Customer newCustomer = bank.addCustomer("New Customer", "newcustomer", "password");
+
+        int referralCode = referrer.getReferralCode();
+
+        assertTrue(bank.depositReferralBonus(referralCode, newCustomer));
+    }
+
+    @Test
+    public void testDepositReferralBonusDepositsCorrectAmount() {
+        bank.authenticateAdminLogin("admin123");
+        Customer referrer = bank.addCustomer("Referrer", "referrer", "password");
+        Customer newCustomer = bank.addCustomer("New Customer", "newcustomer", "password");
+
+        String referrerNumber = referrer.getAccountNumbers().iterator().next();
+        String newNumber = newCustomer.getAccountNumbers().iterator().next();
+        BankAccount referrerAccount = accountManager.getAccount(referrerNumber);
+        BankAccount newAccount = accountManager.getAccount(newNumber);
+
+        assertTrue(bank.depositReferralBonus(referrer.getReferralCode(), newCustomer));
+        assertEquals(10.0, referrerAccount.getBalance());
+        assertEquals(10.0, newAccount.getBalance());
+        assertEquals(0.0, account.getBalance());
+    }
+
+    @Test
+    public void testInvalidReferralCode() {
+        bank.authenticateAdminLogin("admin123");
+        Customer newCustomer = bank.addCustomer("New Customer", "newcustomer", "password");
+
+        assertFalse(bank.depositReferralBonus(-1, newCustomer));
+
+        String newNumber = newCustomer.getAccountNumbers().iterator().next();
+        assertEquals(0.0, accountManager.getAccount(newNumber).getBalance());
+    }
+
+    @Test
+    public void testCannotReferYourself() {
+        bank.authenticateAdminLogin("admin123");
+        Customer newCustomer = bank.addCustomer("New Customer", "newcustomer", "password");
+
+        assertFalse(bank.depositReferralBonus(newCustomer.getReferralCode(), newCustomer));
+
+        String newNumber = newCustomer.getAccountNumbers().iterator().next();
+        assertEquals(0.0, accountManager.getAccount(newNumber).getBalance());
+    }
+
+    @Test
+    public void testReverseDeposit() {
+        bank.authenticateAdminLogin("admin123");
+        account.deposit(100);
+        account.deposit(50);
+
+        assertTrue(bank.reverseTransaction(accountNumber, 0));
+        assertEquals(50.0, account.getBalance());
+        assertEquals(1, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testReverseWithdrawal() {
+        bank.authenticateAdminLogin("admin123");
+        account.deposit(100);
+        account.withdraw(30);
+        account.withdraw(20);
+
+        assertTrue(bank.reverseTransaction(accountNumber, 1));
+        assertEquals(80.0, account.getBalance());
+        assertEquals(2, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testReverseInvalidTransaction() {
+        bank.authenticateAdminLogin("admin123");
+        account.deposit(100);
+
+        assertFalse(bank.reverseTransaction(accountNumber, 5));
+        assertEquals(100.0, account.getBalance());
+    }
+
 }

@@ -2,6 +2,7 @@ package main;
 
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.util.Set;
 
 public class CustomerMenu {
 
@@ -21,6 +22,7 @@ public class CustomerMenu {
 }
 
     public void run() {
+        System.out.println("\nReferral code: " + customer.getReferralCode());
         selectAccount();
         int selection;
 
@@ -47,18 +49,18 @@ public class CustomerMenu {
         System.out.println("11. Link account");
         System.out.println("12. Change password");
         System.out.println("13. Convert currency");
-        System.out.println("14. Create Savings Goal");
+        System.out.println("14. Manage savings goal");
         System.out.println("15. Log out");
     }
 
     private void processInput(int selection) {
         switch (selection) {
             case 1 -> performDeposit();
-            case 2 -> performWithdrawal();
+            case 2 -> performTransaction(false);
             case 3 -> closeAccount();
             case 4 -> checkBalance();
             case 5 -> viewTransactionHistory();
-            case 6 -> performTransfer();
+            case 6 -> performTransaction(true);
             case 7 -> createAccount(false);
             case 8 -> setLowBalanceAlert();
             case 9 -> selectAccount();
@@ -66,7 +68,7 @@ public class CustomerMenu {
             case 11 -> linkAccount();
             case 12 -> changePassword();
             case 13 -> convertCurrency();
-            case 14 -> createSavingsGoal();
+            case 14 -> manageSavingsGoal();
             case LOGOUT_SELECTION -> System.out.println("Logging out...");
         }
     }
@@ -116,48 +118,38 @@ public class CustomerMenu {
         }
         account.deposit(amount);
         System.out.println("Deposit successful.");
+        displaySavingsNotifications(account);
     }
 
-    private void performWithdrawal() {
-        BankAccount account = getActiveAccount(false);
+    private void performTransaction(boolean transfer) {
+        BankAccount account = getActiveAccount(true);
         if (account == null) {
             return;
         }
-        double amount = MainMenu.getAmount(keyboardInput, "Enter withdrawal amount: ");
+        double amount = MainMenu.getAmount(keyboardInput, "Enter amount: ");
         if (!confirmTransaction(account, amount)) {
             return;
         }
         double needed = amount - account.getBalance();
-        boolean success = accountManager.withdrawWithBackup(customer, activeAccountNumber, amount);
-
-        displayTransactionResult(success, needed, "Withdrawal");
-    }
-
-    private void performTransfer() {
-        BankAccount account = getActiveAccount(false);
-        if (account == null) {
-            return;
+        if (transfer) {
+            String receiver = MainMenu.getInput(keyboardInput, "Enter recipient account: ");
+            boolean success = accountManager.transferMoney(customer, activeAccountNumber, receiver, amount);
+            displayTransactionResult(success, needed, "Transfer");
+        } else {
+            boolean success = accountManager.withdrawWithBackup(customer, activeAccountNumber, amount, false);
+            displayTransactionResult(success, needed, "Withdrawal");
         }
-        String receiver = MainMenu.getInput(keyboardInput, "Enter recipient account: ");
-        double amount = MainMenu.getAmount(keyboardInput, "Enter transfer amount: ");
-        if (!confirmTransaction(account, amount)) {
-            return;
-        }
-        double needed = amount - account.getBalance();
-        boolean success = accountManager.transferMoney(customer, activeAccountNumber, receiver, amount);
-
-        displayTransactionResult(success, needed, "Transfer");
     }
 
     private boolean confirmTransaction(BankAccount account, double amount) {
-        if (amount <= 0) {
+          if (!Double.isFinite(amount) || amount <= 0) {
             System.out.println("Amount must be positive.");
             return false;
         }
-        if (account.getThreshold() > 0 && account.getBalance() - amount < account.getThreshold()) {
-            System.out.printf("Warning: Your balance will fall below $%.2f.%n", account.getThreshold());
-
-            String response = MainMenu.getInput(keyboardInput, "Proceed? (Y/N): ");
+        double threshold = account.getThreshold();
+        if (threshold > 0 && account.getBalance() - amount < threshold) {
+            System.out.printf("Warning: Your balance will fall below $%.2f.%n", threshold);
+            String response = MainMenu.getInput(keyboardInput, "Enter Y to proceed or N to cancel: ");
             if (!response.equalsIgnoreCase("Y")) {
                 System.out.println("Transaction cancelled.");
                 return false;
@@ -167,7 +159,7 @@ public class CustomerMenu {
     }
 
     private void displayTransactionResult(boolean success, double needed, String type) {
-        if (!success) {
+           if (!success) {
             System.out.println(type + " could not be completed.");
             return;
         }
@@ -199,13 +191,10 @@ public class CustomerMenu {
 
         if (account.checkIfBelowThreshold()) {
             double needed = account.getThreshold() - account.getBalance();
-
             System.out.printf("Warning: Balance below $%.2f.%n", account.getThreshold());
             System.out.printf("Deposit $%.2f to reach your threshold.%n", needed);
         }
-        if (account.getSavingsProgress() == 25.00 || account.getSavingsProgress() == 50.00 || account.getSavingsProgress() == 75.00 || account.getSavingsProgress() == 100.00) {
-            System.out.printf("Congratulations! You've reached %.2f%% of your savings goal.%n", account.getSavingsProgress());
-        }
+        displaySavingsNotifications(account);
     }
 
     private void viewTransactionHistory() {
@@ -215,19 +204,14 @@ public class CustomerMenu {
         }
         System.out.println("Filter transaction history:\n1. All transactions\n2. Deposits\n3. Withdrawals\n4. Transfers");
         int selection = MainMenu.getUserSelection(keyboardInput, 4);
-        ArrayList<String> history;
-
-        switch (selection) {
-            case 2 -> history = account.getTransactionHistoryByType("Deposit");
-            case 3 -> history = account.getTransactionHistoryByType("Withdrawal");
-            case 4 -> history = account.getTransactionHistoryByType("Transfer");
-            default -> history = account.getTransactionHistory();
+        String[] types = {"All", "Deposit", "Withdrawal", "Transfer"};
+        ArrayList<String> history = account.getTransactionHistory();
+        if (selection != 1) {
+            history = account.getTransactionHistoryByType(types[selection - 1]);
         }
         System.out.println("Transaction History for Account " + activeAccountNumber);
-
         if (history.isEmpty()) {
             System.out.println("No transactions found.");
-            return;
         }
         for (String transaction : history) {
             System.out.println(transaction);
@@ -238,7 +222,7 @@ public class CustomerMenu {
         String currentPassword = MainMenu.getInput(keyboardInput, "Enter current password: ");
         String newPassword = MainMenu.getInput(keyboardInput, "Enter new password: ");
 
-        if (customer.changePassword(currentPassword, newPassword)) {
+       if (customer.changePassword(currentPassword, newPassword)) {
             System.out.println("Password changed successfully.");
         } else {
             System.out.println("Incorrect current password or invalid new password.");
@@ -288,25 +272,15 @@ public class CustomerMenu {
             System.out.println("Threshold cannot be negative.");
             return;
         }
-        String response = MainMenu.getInput(keyboardInput, "Apply to all accounts? (Y/N): ");
+        String response = MainMenu.getInput(keyboardInput, "Enter Y to apply to all accounts or N for this account: ");
+        Set<String> numbers = Set.of(activeAccountNumber);
         if (response.equalsIgnoreCase("Y")) {
-            setThresholdForAllAccounts(threshold);
-        } else {
-            account.setThreshold(threshold);
+            numbers = customer.getAccountNumbers();
         }
+        accountManager.setThresholdForAccounts(customer, numbers, threshold);
         System.out.printf("Low balance alert set to $%.2f.%n", threshold);
-    }
-
-    private void setThresholdForAllAccounts(double threshold) {
-        for (String accountNumber : customer.getAccountNumbers()) {
-            BankAccount account = accountManager.getAccountForCustomer(customer, accountNumber);
-
-            if (account != null) {
-                account.setThreshold(threshold);
-            }
         }
-    }
-    
+
     private void convertCurrency() {
         System.out.println("Available currencies: USD, EUR, GBP, CNY, JPY, CAD");
         String fromCurrency = MainMenu.getInput(keyboardInput, "Convert from: ");
@@ -321,17 +295,33 @@ public class CustomerMenu {
         }
     }
 
-    private void createSavingsGoal() {
+    private void manageSavingsGoal() {
         BankAccount account = getActiveAccount(false);
-            if (account == null) return;
-
-            double goalAmount = MainMenu.getAmount(keyboardInput, "Enter savings goal amount: ");
-            if (goalAmount <= 0) {
-                System.out.println("Savings goal must be positive.");
+        if (account == null) {
             return;
+        }
+        SavingsGoal goal = account.getSavingsGoal();
+        System.out.printf("Current goal: $%.2f%n", goal.getAmount());
+        System.out.printf("Progress: %.2f%%%n", goal.getProgress(account.getBalance()));
+        displaySavingsNotifications(account);
+        String response = MainMenu.getInput(keyboardInput, "Enter Y to set a new goal or N to return: ");
+        if (!response.equalsIgnoreCase("Y")) {
+            return;
+        }
+        double amount = MainMenu.getAmount(keyboardInput, "Enter savings goal: ");
+        if (amount <= 0) {
+            System.out.println("Savings goal must be positive.");
+            return;
+        }
+        goal.setAmount(amount);
+        System.out.printf("Savings goal set to $%.2f.%n", amount);
+        displaySavingsNotifications(account);
     }
-        account.setSavingsGoal(goalAmount);
-        System.out.printf("Savings goal of %.2f %s set for account %s.%n", goalAmount, account.getCurrency(), activeAccountNumber);
+
+    private void displaySavingsNotifications(BankAccount account) {
+        SavingsGoal goal = account.getSavingsGoal();
+        for (int milestone : goal.getNewMilestones(account.getBalance())) {
+            System.out.println("Congratulations! You've reached " + milestone + "% of your savings goal.");
+        }
     }
 }
-
